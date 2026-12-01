@@ -524,6 +524,11 @@ button{font-size:16px!important}
 button{transition:transform .12s ease,background .2s ease,box-shadow .2s ease}
 button:active{transform:scale(.92)}
 button:active:not(:disabled){box-shadow:inset 0 2px 6px rgba(15,23,42,.12)}
+
+/* ══ ROUND 5: bold text, hide 3-line menu on phones ══ */
+body{font-weight:600}
+b,strong,h1,h2,h3,.pageTitle,.sVal,.cnt{font-weight:800}
+@media (max-width:768px){.menuBtn,#menuBtn{display:none!important}}
 </style>
 </head>
 <body>
@@ -1452,12 +1457,21 @@ async function renderMemberHome(){
     <div style="background:#FFFFFF;border-radius:16px;border:1px solid #E2E8F0;overflow:hidden">
       ${txs.length===0?'<div style="padding:20px;text-align:center;color:#94A3B8">कुनै कारोबार छैन</div>':txs.slice(0,6).map(t=>`
         <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-bottom:1px solid #F1F5F9">
-          <div><div style="font-size:14px;font-weight:800;color:#0F172A">${t.category||'कारोबार'}</div><div style="font-size:11px;color:#64748B">${dateStr(t)}</div></div>
+          <div><div>${kindBadge(t)}</div><div style="font-size:11px;color:#64748B;margin-top:3px">${dateStr(t)}${t.category?' · '+t.category:''}</div></div>
           <div style="font-size:14px;font-weight:900;color:${t.type==='income'?'#15803D':'#B91C1C'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</div>
         </div>`).join('')}
     </div>
     <button onclick="doLogoutDBS()" style="width:100%;margin:16px 0 80px;padding:12px;border:1px solid #FCA5A5;border-radius:14px;background:rgba(254,226,226,.6);color:#B91C1C;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">🚪 लग आउट</button>`;
   animateCounts();
+}
+function kindBadge(t){
+  const k=((t.category||'')+' '+(t.kind||'')+' '+(t.type||'')).toLowerCase();
+  let lab='अन्य',col='#475569',bg='#F1F5F9';
+  if(/बचत|saving/.test(k)){lab='बचत';col='#15803D';bg='#DCFCE7';}
+  else if(/ब्याज|interest/.test(k)){lab='ब्याज';col='#1D4ED8';bg='#DBEAFE';}
+  else if(/ऋण|loan/.test(k)){lab='ऋण';col='#B91C1C';bg='#FEE2E2';}
+  else if(/जरिवाना|fine/.test(k)){lab='जरिवाना';col='#B45309';bg='#FEF3C7';}
+  return `<span style="font-size:12px;font-weight:800;color:${col};background:${bg};padding:3px 9px;border-radius:20px">${lab}</span>`;
 }
 function animateCounts(){
   document.querySelectorAll('#mainContent .cnt').forEach(el=>{
@@ -1895,8 +1909,8 @@ async function renderLoans(){
     if(!amt||amt<=0)return;
     const method=prompt('Payment method? (Cash/eSewa/Bank/Khalti)')||'Cash';
     // Calculate principal vs interest split
-    const monthlyInterest=Math.round((remaining*(rate/100)));
-    const interest=Math.min(amt,monthlyInterest);
+    const interest=Math.min(amt,Math.max(0,Number(prompt('ब्याज रकम (हातैले लेख्नुस्):','0'))||0));
+    const monthlyInterest=interest;
     const principal=Math.max(0,amt-interest);
     const newRem=Math.max(0,remaining-principal);
     const overpayment=amt>(remaining+monthlyInterest)?amt-(remaining+monthlyInterest):0;
@@ -3250,7 +3264,7 @@ function qrEntry(mId,mName){
       const remaining=lData.remaining||0;
       if(type==='interest'){
         // Interest only — principal untouched
-        const autoInterest=rate>0?Math.round(remaining*rate/100):0;
+        const autoInterest=Math.max(0,Number(prompt('ब्याज रकम (हातैले लेख्नुस्):','0'))||0);
         const actualInterest=amt;
         await db.collection('loans').doc(loanDoc.id).collection('payments').add({
           amount:actualInterest,principal:0,interest:actualInterest,method,
@@ -3262,7 +3276,7 @@ function qrEntry(mId,mName){
         toast(`${name} को ब्याज entry भयो! Principal unchanged.`);
       } else {
         // Full repayment — split principal + interest
-        const interest=rate>0?Math.round(remaining*rate/100):0;
+        const interest=Math.min(amt,Math.max(0,Number(prompt('ब्याज रकम (हातैले लेख्नुस्):','0'))||0));
         const principal=Math.max(0,amt-interest);
         const newRem=Math.max(0,remaining-principal);
         await loanDoc.ref.update({remaining:newRem,status:newRem===0?'paid':'partial',lastPayment:{amount:amt,date:todayStr(),dateBS:bsd,method,interest,principal}});
@@ -3575,11 +3589,20 @@ window.showPayBox=showPayBox;
 <script>
 (function(){
   const TABS=[['dashboard','🏠','होम'],['myloans','🏦','ऋण'],['myfees','🧾','कारोबार'],['notifications','🔔','सूचना'],['profile','👤','प्रोफाइल']];
-  function renderBottomNav(){
+  function ensureTopLogout(){
+  const bar=document.querySelector('.topbar');
+  if(!bar||document.getElementById('topLogout'))return;
+  const b=document.createElement('button');b.id='topLogout';b.type='button';b.textContent='🚪';b.title='लग आउट';
+  b.style.cssText='border:1px solid #FCA5A5;background:#FEF2F2;border-radius:12px;width:40px;height:40px;font-size:18px;cursor:pointer;margin-left:8px;flex-shrink:0';
+  b.onclick=()=>{if(confirm('लग आउट गर्ने?'))doLogoutDBS();};
+  bar.appendChild(b);
+}
+function renderBottomNav(){
     let n=document.getElementById('dbsBottomNav');
     if(!n){n=document.createElement('nav');n.id='dbsBottomNav';document.body.appendChild(n);}
     const loggedIn=(typeof currentUser!=='undefined')&&!!currentUser;
     n.style.display=(window.innerWidth<=768&&loggedIn)?'flex':'none';
+    if(loggedIn)ensureTopLogout();
     n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
   if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);setTimeout(renderBottomNav,0);return r;};}
