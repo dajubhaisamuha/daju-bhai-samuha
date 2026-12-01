@@ -545,6 +545,14 @@ b,strong,h1,h2,h3,.pageTitle,.sVal,.cnt{font-weight:800}
 .mhero-tl{font-size:13px;color:#64748B;font-weight:700}
 .mhero-tv{font-size:19px;font-weight:800;margin-top:2px}
 .mhero-tv.red{color:#B91C1C}.mhero-tv.blue{color:#1D4ED8}.mhero-tv.org{color:#EA580C}.mhero-tv.dk{color:#0F172A}
+
+/* ══ FIX: header no longer covers the hero; full-width layout on phones ══ */
+@media (max-width:768px){
+  .topbar{position:relative!important;top:auto!important;width:auto!important;margin:8px 12px 12px!important;border-radius:18px!important;z-index:1!important}
+  #mainContent{width:100%!important;max-width:100%!important;margin:0!important;padding:0 12px 90px!important;box-sizing:border-box!important}
+  .main,.content,main{margin-left:0!important;width:100%!important;max-width:100%!important}
+  #dbsBrand{padding:12px 8px 0!important}
+}
 </style>
 </head>
 <body>
