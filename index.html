@@ -484,6 +484,41 @@ html body *{max-width:100%}
   table{width:100%!important;font-size:13px}
   th,td{padding:8px 6px!important}
 }
+
+/* ══ MOBILE APP SHELL: side panel hidden, bottom tabs (round 3) ══ */
+@media (max-width:768px){
+  .sidebar{display:none!important}
+  .main,.content,main{margin-left:0!important;padding-bottom:84px!important}
+  #dbsBottomNav{position:fixed;left:0;right:0;bottom:0;height:66px;background:#FFFFFF;border-top:1px solid #E2E8F0;display:flex;z-index:900;box-shadow:0 -4px 16px rgba(15,23,42,.06);padding-bottom:env(safe-area-inset-bottom)}
+  #dbsBottomNav button{flex:1;border:0;background:none;font-size:12px;font-weight:700;color:#64748B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font-family:inherit}
+  #dbsBottomNav button.on{color:#EA580C}
+  #dbsBottomNav i{font-style:normal;font-size:20px;line-height:1}
+}
+#dbsBottomNav{display:none}
+
+/* ══ STEP 1: final mobile fit ══ */
+@media (max-width:768px){
+  .topbar{padding:10px 14px!important}
+  .topbar h1,.topbar .title{font-size:17px!important}
+  [style*="grid-template-columns:repeat(auto-fill"]{grid-template-columns:1fr 1fr!important;gap:10px!important}
+  [style*="grid-template-columns:repeat(3"],[style*="grid-template-columns:repeat(4"]{grid-template-columns:1fr 1fr!important}
+  [style*="min-width:"]{min-width:0!important}
+  .chatFab,[class*="chat-fab"],[id*="chat"][style*="position:fixed"],[style*="position:fixed"][style*="bottom"]{bottom:84px!important}
+}
+@media (max-width:380px){
+  [style*="grid-template-columns:repeat(auto-fill"],[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr!important}
+}
+
+/* ══ STEP 5: bigger, clearer text ══ */
+html,body{font-size:17px!important}
+body,button,input,select,textarea,td,th,label{font-family:'Mukta','Noto Sans Devanagari',sans-serif!important}
+.pageTitle{font-size:24px!important;font-weight:900!important}
+.sVal{font-size:26px!important;font-weight:900!important}
+.sLabel{font-size:14px!important;font-weight:700!important}
+table th{font-size:14px!important}
+table td{font-size:16px!important;font-weight:600}
+button{font-size:16px!important}
+.card,.statCard{font-size:16px}
 </style>
 </head>
 <body>
@@ -853,16 +888,16 @@ async function exportAllDataExcel(){
     // Build CSV content
     let csv='=== DAJU-BHAI SAMUHA DATA BACKUP ===\n\n';
     csv+='TRANSACTIONS\n';
-    csv+='Date BS,Type,Category,Member,Amount,Method,Note\n';
+    csv+='Date BS,Type,Category,Member,रकम,माध्यम,विवरण\n';
     txSnap.docs.forEach(d=>{const t=d.data();csv+=`${t.dateBS||t.date||''},${t.type||''},${t.category||''},${t.memberName||''},${t.amount||0},${t.method||''},${t.note||''}\n`;});
     csv+='\nLOANS\n';
-    csv+='Member,Amount,Remaining,Rate%,Status,IssueDate,DueDate\n';
+    csv+='Member,रकम,Remaining,Rate%,Status,IssueDate,DueDate\n';
     loanSnap.docs.forEach(d=>{const l=d.data();csv+=`${l.memberName||''},${l.amount||0},${l.remaining||0},${l.rate||0},${l.status||''},${l.issueDate||''},${l.dueDate||''}\n`;});
     csv+='\nSAVINGS\n';
-    csv+='Member,Amount,Date BS,Method,Note\n';
+    csv+='Member,रकम,Date BS,माध्यम,विवरण\n';
     savSnap.docs.forEach(d=>{const s=d.data();csv+=`${s.memberName||''},${s.amount||0},${s.dateBS||s.date||''},${s.method||''},${s.note||''}\n`;});
     csv+='\nFINES\n';
-    csv+='Member,Category,Amount,Reason,Date BS,Status,Paid By,Paid Date\n';
+    csv+='Member,Category,रकम,Reason,Date BS,Status,Paid By,Paid Date\n';
     fineSnap.docs.forEach(d=>{const f=d.data();csv+=`${f.memberName||''},${f.category||'fine'},${f.amount||0},${f.reason||''},${f.dateBS||''},${f.status||''},${f.paidBy||''},${f.paidDateBS||''}\n`;});
     csv+='\nMEMBERS\n';
     csv+='Name,MemberID,Phone,Email,Joined BS,Status,Verified\n';
@@ -910,14 +945,14 @@ function toggleDark(){isDark=!isDark;localStorage.setItem('darkMode',isDark?'1':
 // Language Toggle
 let isNepali = localStorage.getItem('lang')==='np';
 const NP_LABELS = {
-  'Dashboard':'ड्यासबोर्ड','Announcements':'सूचना','Transactions':'कारोबार',
+  'ड्यासबोर्ड':'ड्यासबोर्ड','Announcements':'सूचना','Transactions':'कारोबार',
   'Loans':'ऋण','Loan Requests':'ऋण निवेदन','Savings':'बचत',
   'Fines & Dues':'जरिवाना','Bank Interest':'बैंक व्याज','Members':'सदस्य',
-  'Meetings':'बैठक / सूचना','Reports':'रिपोर्ट','Group Chat':'समूह च्याट',
-  'Notifications':'सूचनाहरू','Login Logs':'लगइन लग','PIN Settings':'पिन सेटिङ',
-  'My Fees':'मेरो शुल्क','My Loans':'मेरो ऋण','Loan Request':'ऋण निवेदन',
-  'My Savings':'मेरो बचत','My Profile':'मेरो प्रोफाइल',
-  'Pay Request':'भुक्तानी अनुरोध','Settings':'सेटिङ','Loan Request':'ऋण निवेदन',
+  'बैठक':'बैठक / सूचना','Reports':'रिपोर्ट','Group Chat':'समूह च्याट',
+  'सूचना':'सूचनाहरू','Login Logs':'लगइन लग','PIN Settings':'पिन सेटिङ',
+  'मेरो कारोबार':'मेरो शुल्क','मेरो ऋण':'मेरो ऋण','ऋण माग':'ऋण निवेदन',
+  'मेरो बचत':'मेरो बचत','मेरो प्रोफाइल':'मेरो प्रोफाइल',
+  'भुक्तानी पठाउनुस्':'भुक्तानी अनुरोध','सेटिङ':'सेटिङ','ऋण माग':'ऋण निवेदन',
 };
 function toggleLang(){
   isNepali=!isNepali;
@@ -1079,29 +1114,29 @@ async function doResetPassword(){
 
 // ====== SIDEBAR ======
 const adminLinks=[
-  {id:'dashboard',icon:'📊',label:'Dashboard'},
+  {id:'dashboard',icon:'📊',label:'ड्यासबोर्ड'},
   {id:'transactions',icon:'💳',label:'Transactions'},
   {id:'loans',icon:'🏦',label:'Loans'},
   {id:'savings',icon:'🐷',label:'Savings'},
   {id:'fines',icon:'⚠️',label:'Fines & Dues'},
   {id:'members',icon:'👥',label:'Members'},
-  {id:'meetings',icon:'📅',label:'Meetings'},
+  {id:'meetings',icon:'📅',label:'बैठक'},
   {id:'reports',icon:'📈',label:'Reports'},
-  {id:'notifications',icon:'🔔',label:'Notifications',badge:'notifSideBadge'},
+  {id:'notifications',icon:'🔔',label:'सूचना',badge:'notifSideBadge'},
   {id:'loginlogs',icon:'🕐',label:'Login Logs'},
-  {id:'settings',icon:'⚙️',label:'Settings'},
+  {id:'settings',icon:'⚙️',label:'सेटिङ'},
 ];
 const memberLinks=[
-  {id:'dashboard',icon:'📊',label:'Dashboard'},
-  {id:'myfees',icon:'💰',label:'My Fees'},
-  {id:'myloans',icon:'🏦',label:'My Loans'},
-  {id:'mysavings',icon:'🐷',label:'My Savings'},
-  {id:'loanrequest',icon:'📝',label:'Loan Request'},
-  {id:'payrequest',icon:'💸',label:'Pay Request'},
-  {id:'meetings',icon:'📅',label:'Meetings'},
-  {id:'notifications',icon:'🔔',label:'Notifications',badge:'notifSideBadge'},
-  {id:'profile',icon:'👤',label:'My Profile'},
-  {id:'settings',icon:'⚙️',label:'Settings'},
+  {id:'dashboard',icon:'📊',label:'ड्यासबोर्ड'},
+  {id:'myfees',icon:'💰',label:'मेरो कारोबार'},
+  {id:'myloans',icon:'🏦',label:'मेरो ऋण'},
+  {id:'mysavings',icon:'🐷',label:'मेरो बचत'},
+  {id:'loanrequest',icon:'📝',label:'ऋण माग'},
+  {id:'payrequest',icon:'💸',label:'भुक्तानी पठाउनुस्'},
+  {id:'meetings',icon:'📅',label:'बैठक'},
+  {id:'notifications',icon:'🔔',label:'सूचना',badge:'notifSideBadge'},
+  {id:'profile',icon:'👤',label:'मेरो प्रोफाइल'},
+  {id:'settings',icon:'⚙️',label:'सेटिङ'},
 ];
 
 function setupSidebar(){
@@ -1124,7 +1159,7 @@ function setupSidebar(){
 }
 function setupTopbar(){
   const h=new Date().getHours();
-  const g=h<12?'Good Morning ☀️':h<17?'Good Afternoon 🌤️':'Good Evening 🌙';
+  const g=h<12?'शुभ बिहानी ☀️':h<17?'Good Afternoon 🌤️':'Good Evening 🌙';
   document.getElementById('greetMsg').textContent=g;
   document.getElementById('greetName').textContent=currentUserData?.name||'Welcome!';
   // Show backup button only for admin
@@ -1362,9 +1397,76 @@ window.onerror = function(msg, src, line, col, err){
 };
 
 // ====== DASHBOARD ======
+async function renderMemberHome(){
+  const c=document.getElementById('mainContent');
+  const uid=currentUser.uid;
+  const q=(col)=>db.collection(col).where('memberId','==',uid).get().catch(()=>({docs:[]}));
+  const [sv,ln,tx,fn,pr]=await Promise.all([q('savings'),q('loans'),q('transactions'),q('fines'),db.collection('payRequests').where('memberId','==',uid).get().catch(()=>({docs:[]}))]);
+  const savs=sv.docs.map(d=>d.data());
+  const loans=ln.docs.map(d=>({id:d.id,...d.data()}));
+  const txs=tx.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||'')>(a.date||'')?1:-1);
+  const fines=fn.docs.map(d=>d.data());
+  const totalSav=savs.reduce((a,x)=>a+Number(x.amount||0),0);
+  const activeL=loans.filter(l=>l.status!=='paid');
+  const loanRem=activeL.reduce((a,l)=>a+Number(l.remaining??l.amount??0),0);
+  const loanPaid=loans.reduce((a,l)=>a+(Number(l.amount||0)-Number(l.remaining??l.amount??0)),0);
+  const finesDue=fines.filter(f=>f.status==='pending').reduce((a,f)=>a+Number(f.amount||0),0);
+  const pending=pr.docs.filter(d=>d.data().status==='pending').length;
+  const balDoc=await db.collection('settings').doc('balance').get().catch(()=>null);
+  const bal=balDoc&&balDoc.exists?balDoc.data():null;
+  const dateStr=x=>{try{return NepaliDate.convert(new Date(x.date||Date.now())).str;}catch(e){return x.dateBS||'';}};
+  const btn=(icon,label,page,bg)=>`<button onclick="navigate('${page}')" style="flex:1;border:0;border-radius:16px;padding:14px 8px;background:${bg};display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit"><span style="font-size:22px">${icon}</span><span style="font-size:13px;font-weight:800;color:#0F172A">${label}</span></button>`;
+  c.innerHTML=`
+    <div style="background:linear-gradient(135deg,#FFF7ED,#FFFFFF);border:1px solid #FED7AA;border-radius:22px;padding:18px;margin-bottom:14px">
+      <div style="font-size:14px;font-weight:800;color:#9A3412">🐷 मेरो बचत</div>
+      <div style="font-size:34px;font-weight:900;color:#15803D;margin:4px 0 12px">${fmt(totalSav)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">ऋण बाँकी</div><div style="font-size:19px;font-weight:900;color:#B91C1C">${fmt(loanRem)}</div></div>
+        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">ऋण तिरेको</div><div style="font-size:19px;font-weight:900;color:#1D4ED8">${fmt(loanPaid)}</div></div>
+        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">जरिवाना बाँकी</div><div style="font-size:19px;font-weight:900;color:#EA580C">${fmt(finesDue)}</div></div>
+        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">Pay Request</div><div style="font-size:19px;font-weight:900;color:#0F172A">${pending} बाँकी</div></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      ${btn('🐷','मेरो बचत','mysavings','#FFFFFF')}
+      ${btn('🏦','मेरो ऋण','myloans','#FFFFFF')}
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:18px">
+      ${btn('📝','ऋण माग','loanrequest','#FFFFFF')}
+      ${btn('💸','भुक्तानी पठाउनुस्','payrequest','#FFFFFF')}
+    </div>
+    
+    ${activeL.length?`<div style="font-size:16px;font-weight:900;color:#0F172A;margin:6px 0 10px">मेरो ऋण र किस्ता</div>
+      ${activeL.map(l=>{const rem=Number(l.remaining??l.amount??0),amt=Number(l.amount||0),rate=Number(l.rate||0),mInt=Math.round(rem*rate/100),emi=Number(l.emi||0),pct=amt?Math.min(100,Math.round((amt-rem)/amt*100)):0;return `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:18px;padding:14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:800;color:#0F172A">${l.loanType||l.type||'ऋण'}</div><div style="font-size:12px;color:#64748B">ब्याज ${rate}%</div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+          <div><div style="font-size:11px;color:#64748B;font-weight:700">कुल ऋण</div><div style="font-size:15px;font-weight:900;color:#0F172A">${fmt(amt)}</div></div>
+          <div><div style="font-size:11px;color:#64748B;font-weight:700">तिरेको</div><div style="font-size:15px;font-weight:900;color:#1D4ED8">${fmt(amt-rem)}</div></div>
+          <div><div style="font-size:11px;color:#64748B;font-weight:700">बाँकी (Hold)</div><div style="font-size:15px;font-weight:900;color:#B91C1C">${fmt(rem)}</div></div>
+          <div><div style="font-size:11px;color:#64748B;font-weight:700">मासिक किस्ता</div><div style="font-size:15px;font-weight:900;color:#EA580C">${emi?fmt(emi):fmt(mInt)+' (ब्याज)'}</div></div>
+        </div>
+        <div style="height:8px;background:#F1F5F9;border-radius:8px;margin-top:12px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#1D4ED8"></div></div>
+        <div style="font-size:11px;color:#64748B;margin-top:4px">${pct}% तिरिसकियो</div>
+      </div>`;}).join('')}`:''}
+    <div style="font-size:16px;font-weight:900;color:#0F172A;margin:6px 0 10px">क्लबको रकम</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px">
+      <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:14px"><div style="font-size:12px;color:#64748B;font-weight:700">🏦 बैंक ब्यालेन्स</div><div style="font-size:18px;font-weight:900;color:#0F172A">${bal&&bal.bank!=null?fmt(bal.bank):'—'}</div></div>
+      <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:14px"><div style="font-size:12px;color:#64748B;font-weight:700">📈 Stock ब्यालेन्स</div><div style="font-size:18px;font-weight:900;color:#0F172A">${bal&&bal.stock!=null?fmt(bal.stock):'—'}</div></div>
+    </div>
+    <div style="font-size:16px;font-weight:900;color:#0F172A;margin:6px 0 10px">हालका कारोबार</div>
+    <div style="background:#FFFFFF;border-radius:18px;border:1px solid #E2E8F0;overflow:hidden">
+      ${txs.length===0?'<div style="padding:24px;text-align:center;color:#94A3B8">कुनै कारोबार छैन</div>':txs.slice(0,6).map(t=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #F1F5F9">
+          <div><div style="font-size:14px;font-weight:800;color:#0F172A">${t.category||'कारोबार'}</div><div style="font-size:12px;color:#64748B">${dateStr(t)}</div></div>
+          <div style="font-size:15px;font-weight:900;color:${t.type==='income'?'#15803D':'#B91C1C'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
 async function renderDashboard(){
   const c=document.getElementById('mainContent');
   const isAdmin=currentUserData?.role==='admin';
+  if(!isAdmin){return renderMemberHome();}
   try{
     if(isAdmin){
       const [txSnap,mSnap,lSnap,sSnap,fSnap,annSnap,lrSnap,intSnap]=await Promise.all([
@@ -1406,14 +1508,14 @@ async function renderDashboard(){
           <div class="statCard" onclick="navigate('reports')" style="cursor:pointer;background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(99,102,241,0.04));border-color:rgba(59,130,246,0.25)"><div class="sIcon">⚖️</div><div class="sVal" style="color:#60a5fa">${fmt(inc-exp)}</div><div class="sLabel">Net Balance</div></div>
           <div class="statCard" onclick="navigate('members')" style="cursor:pointer"><div class="sIcon">👥</div><div class="sVal" style="color:#a78bfa">${mSnap.size}</div><div class="sLabel">Members</div></div>
           <div class="statCard" onclick="navigate('loans')" style="cursor:pointer"><div class="sIcon">📌</div><div class="sVal" style="color:#fb923c">${fmt(lDue)}</div><div class="sLabel">Loan Outstanding</div></div>
-          <div class="statCard" onclick="navigate('savings')" style="cursor:pointer"><div class="sIcon">🏦</div><div class="sVal" style="color:#34d399">${fmt(tSav)}</div><div class="sLabel">Total Savings</div></div>
+          <div class="statCard" onclick="navigate('savings')" style="cursor:pointer"><div class="sIcon">🏦</div><div class="sVal" style="color:#34d399">${fmt(tSav)}</div><div class="sLabel">कुल बचत</div></div>
           <div class="statCard" onclick="navigate('fines')" style="cursor:pointer"><div class="sIcon">⚠️</div><div class="sVal" style="color:#f87171">${fmt(tFines)}</div><div class="sLabel">Pending Fines</div></div>
           <div class="statCard" onclick="navigate('interest')" style="cursor:pointer;background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(139,92,246,0.04));border-color:rgba(99,102,241,0.25)"><div class="sIcon">💹</div><div class="sVal" style="color:#818cf8">${fmt(tInterest)}</div><div class="sLabel">Bank Interest</div></div>
         </div>
         <div class="card">
           <div class="cardHead">Recent Transactions <span class="ch-badge">${recent.length} records</span></div>
           <div class="tableWrap"><table>
-            <thead><tr><th>Date</th><th>Category</th><th>Member</th><th>Amount</th><th>Type</th></tr></thead>
+            <thead><tr><th>Date</th><th>Category</th><th>Member</th><th>रकम</th><th>Type</th></tr></thead>
             <tbody>${recent.length===0?`<tr><td colspan="5" class="empty">कुनै पनि transaction छैन</td></tr>`:
               recent.map(t=>`<tr>
                 <td>${NepaliDate.convert(new Date(t.date||Date.now())).str||t.date}</td>
@@ -1445,7 +1547,7 @@ async function renderDashboard(){
       const clubExps=clubExpSnap.docs.map(d=>({id:d.id,...d.data()}));
 
       c.innerHTML=`
-        <div class="pageTitle"><span>📊</span>My Dashboard</div>
+        <div class="pageTitle"><span>📊</span>मेरो ड्यासबोर्ड</div>
         ${lDue>0||fines>0?`<div class="dueAlert">⚠️ तपाईको ${fmt(lDue+fines)} बाँकी छ — <button class="btnSm" style="padding:4px 12px;font-size:11px;margin-left:8px" onclick="navigate('payrequest')">Pay Now →</button></div>`:''}
         ${anns.length>0?`<div style="margin-bottom:16px">
           <div style="font-size:11px;font-weight:800;color:#3b82f6;letter-spacing:1px;margin-bottom:8px;text-transform:uppercase">📌 Bulletin Board</div>
@@ -1463,7 +1565,7 @@ async function renderDashboard(){
             <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.06);border-radius:50%"></div>
             <div style="font-size:22px;margin-bottom:6px">✅</div>
             <div style="font-size:20px;font-weight:900;color:#fff">${fmt(paid)}</div>
-            <div style="font-size:10px;color:rgba(255,255,255,0.7);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:2px">Total Paid</div>
+            <div style="font-size:10px;color:rgba(255,255,255,0.7);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:2px">जम्मा तिरेको</div>
           </div>
           <div onclick="navigate('myloans')" style="cursor:pointer;border-radius:16px;padding:18px;background:linear-gradient(135deg,#7f1d1d,#991b1b);box-shadow:0 8px 24px rgba(153,27,27,0.35),inset 0 1px 0 rgba(255,255,255,0.15);position:relative;overflow:hidden">
             <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.06);border-radius:50%"></div>
@@ -1475,7 +1577,7 @@ async function renderDashboard(){
             <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.06);border-radius:50%"></div>
             <div style="font-size:22px;margin-bottom:6px">🐷</div>
             <div style="font-size:20px;font-weight:900;color:#fff">${fmt(sav)}</div>
-            <div style="font-size:10px;color:rgba(255,255,255,0.7);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:2px">My Savings</div>
+            <div style="font-size:10px;color:rgba(255,255,255,0.7);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-top:2px">मेरो बचत</div>
           </div>
           <div onclick="navigate('notifications')" style="cursor:pointer;border-radius:16px;padding:18px;background:linear-gradient(135deg,#78350f,#b45309);box-shadow:0 8px 24px rgba(180,83,9,0.35),inset 0 1px 0 rgba(255,255,255,0.15);position:relative;overflow:hidden">
             <div style="position:absolute;top:-20px;right:-20px;width:80px;height:80px;background:rgba(255,255,255,0.06);border-radius:50%"></div>
@@ -1487,9 +1589,9 @@ async function renderDashboard(){
 
         <!-- Club Expenses Transparency -->
         <div class="card" style="margin-bottom:16px;border:1px solid rgba(99,102,241,0.3);background:linear-gradient(135deg,rgba(99,102,241,0.05),rgba(139,92,246,0.03))">
-          <div class="cardHead" style="color:#818cf8">🔍 Club Kharcha — Transparency</div>
+          <div class="cardHead" style="color:#818cf8">🔍 क्लब खर्च विवरण</div>
           <div class="tableWrap"><table>
-            <thead><tr><th>Date (BS)</th><th>Category</th><th>Note</th><th>Amount</th></tr></thead>
+            <thead><tr><th>मिति (BS)</th><th>Category</th><th>विवरण</th><th>रकम</th></tr></thead>
             <tbody>${clubExps.length===0?`<tr><td colspan="4" class="empty">कुनै club kharcha छैन</td></tr>`:
               clubExps.map(t=>`<tr>
                 <td>${NepaliDate.convert(new Date(t.date||Date.now())).str}</td>
@@ -1505,7 +1607,7 @@ async function renderDashboard(){
         <div class="card">
           <div class="cardHead">Recent Activity</div>
           <div class="tableWrap"><table>
-            <thead><tr><th>Date</th><th>Category</th><th>Amount</th></tr></thead>
+            <thead><tr><th>Date</th><th>Category</th><th>रकम</th></tr></thead>
             <tbody>${myTxSnap.docs.length===0?`<tr><td colspan="3" class="empty">कुनै पनि transaction छैन</td></tr>`:
               myTxSorted.slice(0,5).map(t=>`<tr>
                 <td>${NepaliDate.convert(new Date(t.date||Date.now())).str}</td>
@@ -1595,11 +1697,11 @@ async function renderTransactions(){
           <div class="formGrid">
             <div class="field"><label>Type</label><select id="txType" onchange="updateTxCats()"><option value="income">Income</option><option value="expense">Expense</option></select></div>
             <div class="field"><label>Category</label><select id="txCat">${TX_CATS.income.map(c=>`<option>${c}</option>`).join('')}</select></div>
-            <div class="field"><label>Amount (Rs.)</label><input type="number" id="txAmt" placeholder="5000"/></div>
+            <div class="field"><label>रकम (Rs.)</label><input type="number" id="txAmt" placeholder="5000"/></div>
             <div class="field"><label>Date (AD)</label><input type="date" id="txDate" value="${todayStr()}"/></div>
-            <div class="field"><label>Payment Method</label><select id="txMethod">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></div>
+            <div class="field"><label>Payment माध्यम</label><select id="txमाध्यम">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></div>
             <div class="field"><label>Member</label><select id="txMember"><option value="">— None —</option>${members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></div>
-            <div class="field"><label>Note</label><input type="text" id="txNote" placeholder="Monthly fee..."/></div>
+            <div class="field"><label>विवरण</label><input type="text" id="txविवरण" placeholder="Monthly fee..."/></div>
           </div>
           <div class="formActions"><button class="btnSm" onclick="saveTx()">Save Transaction</button></div>
         </div>
@@ -1610,7 +1712,7 @@ async function renderTransactions(){
       </div>
       <div class="card">
         <div class="tableWrap"><table>
-          <thead><tr><th>Date (BS)</th><th>Type</th><th>Category</th><th>Method</th><th>Member</th><th>Note</th><th>Amount</th><th>Del</th></tr></thead>
+          <thead><tr><th>मिति (BS)</th><th>Type</th><th>Category</th><th>माध्यम</th><th>Member</th><th>विवरण</th><th>रकम</th><th>Del</th></tr></thead>
           <tbody>${txs.length===0?`<tr><td colspan="8" class="empty">कुनै पनि transaction छैन</td></tr>`:
             txs.map(t=>`<tr>
               <td>${NepaliDate.convert(new Date(t.date||Date.now())).str}</td>
@@ -1634,10 +1736,10 @@ async function renderTransactions(){
     const cat=document.getElementById('txCat').value;
     const amt=Number(document.getElementById('txAmt').value);
     const date=document.getElementById('txDate').value;
-    const method=document.getElementById('txMethod').value;
+    const method=document.getElementById('txमाध्यम').value;
     const memberId=document.getElementById('txMember').value;
-    const note=document.getElementById('txNote').value;
-    if(!amt||amt<=0){toast('Amount haalnuhos!','error');return;}
+    const note=document.getElementById('txविवरण').value;
+    if(!amt||amt<=0){toast('रकम haalnuhos!','error');return;}
     const memberName=memberId?members.find(m=>m.id===memberId)?.name||'':'';
     const bsDate=NepaliDate.convert(new Date(date)).str;
     await db.collection('transactions').add({type,category:cat,amount:amt,date,dateBS:bsDate,method,memberId,memberName,note,by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -1655,7 +1757,7 @@ async function renderTransactions(){
       const txs=snap.docs.map(d=>d.data());
       let y=40;
       doc.setFontSize(9);
-      ['Date','Type','Category','Member','Amount','Method'].forEach((h,i)=>doc.text(h,[15,45,70,110,150,175][i],y));
+      ['Date','Type','Category','Member','रकम','माध्यम'].forEach((h,i)=>doc.text(h,[15,45,70,110,150,175][i],y));
       y+=6;doc.line(15,y,195,y);y+=4;
       txs.forEach(t=>{
         if(y>270){doc.addPage();y=20;}
@@ -1697,11 +1799,11 @@ async function renderLoans(){
         <div class="cardHead">+ New Loan</div>
         <div class="formGrid">
           <div class="field"><label>Member</label><select id="lMember"><option value="">Select member</option>${members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></div>
-          <div class="field"><label>Loan Amount (Rs.)</label><input type="number" id="lAmt" placeholder="10000"/></div>
+          <div class="field"><label>Loan रकम (Rs.)</label><input type="number" id="lAmt" placeholder="10000"/></div>
           <div class="field"><label>Interest Rate (%/month)</label><input type="number" id="lRate" placeholder="2" step="0.1"/></div>
           <div class="field"><label>Issue Date</label><input type="date" id="lDate" value="${todayStr()}"/></div>
           <div class="field"><label>Due Date</label><input type="date" id="lDue"/></div>
-          <div class="field"><label>Purpose</label><input type="text" id="lNote" placeholder="Loan purpose..."/></div>
+          <div class="field"><label>Purpose</label><input type="text" id="lविवरण" placeholder="Loan purpose..."/></div>
         </div>
         <div class="formActions"><button class="btnSm" onclick="saveLoan()">Save Loan</button></div>
       </div>
@@ -1736,7 +1838,7 @@ async function renderLoans(){
       <div class="card">
         <div class="cardHead">📋 Loan Requests <span class="ch-badge">${lreqs.length} total</span></div>
         <div class="tableWrap"><table>
-          <thead><tr><th>Member</th><th>Amount</th><th>Duration</th><th>Reason</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <thead><tr><th>Member</th><th>रकम</th><th>Duration</th><th>Reason</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>${lreqs.length===0?`<tr><td colspan="7" class="empty">कुनै request छैन</td></tr>`:
             lreqs.sort((a,b)=>(b.date||'')>(a.date||'')?1:-1).map(r=>`<tr>
               <td style="font-weight:700">${r.memberName||'—'}</td>
@@ -1761,9 +1863,9 @@ async function renderLoans(){
     const rate=Number(document.getElementById('lRate').value||0);
     const date=document.getElementById('lDate').value;
     const due=document.getElementById('lDue').value;
-    const note=document.getElementById('lNote').value;
+    const note=document.getElementById('lविवरण').value;
     if(!memberId){toast('Member select garnus!','error');return;}
-    if(!amt||amt<=0){toast('Amount haalnuhos!','error');return;}
+    if(!amt||amt<=0){toast('रकम haalnuhos!','error');return;}
     const memberName=members.find(m=>m.id===memberId)?.name||'';
     await db.collection('loans').add({memberId,memberName,amount:amt,remaining:amt,rate,issueDate:date,dueDate:due,note,status:'active',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     await addNotif(`${memberName} lai ${fmt(amt)} loan diyiyo (${rate}% interest/month)`,'info',memberId);
@@ -1830,11 +1932,11 @@ async function renderLoans(){
       <button onclick="window.print()" style="display:block;margin:10px auto;padding:10px 20px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer">🖨️ Print Now</button>
       <table>
         <tr><td>Member Name</td><td>${loan.memberName||'—'}</td></tr>
-        <tr><td>Loan Amount</td><td>${fmt(loan.amount)}</td></tr>
+        <tr><td>Loan रकम</td><td>${fmt(loan.amount)}</td></tr>
         <tr><td>Remaining</td><td>${fmt(loan.remaining??loan.amount)}</td></tr>
         <tr><td>Interest Rate</td><td>${loan.rate||0}% per month</td></tr>
-        <tr><td>Issue Date (BS)</td><td>${issueDateBS}</td></tr>
-        <tr><td>Due Date (BS)</td><td>${dueDateBS}</td></tr>
+        <tr><td>Issue मिति (BS)</td><td>${issueDateBS}</td></tr>
+        <tr><td>Due मिति (BS)</td><td>${dueDateBS}</td></tr>
         <tr><td>Purpose</td><td>${loan.note||'—'}</td></tr>
         <tr><td>Status</td><td>${loan.status||'active'}</td></tr>
       </table>
@@ -1871,7 +1973,7 @@ async function renderLoanRequests(){
       <div class="pageTitle"><span>📋</span>Loan Requests</div>
       <div class="card">
         <div class="tableWrap"><table>
-          <thead><tr><th>Member</th><th>Amount</th><th>Duration</th><th>Reason</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <thead><tr><th>Member</th><th>रकम</th><th>Duration</th><th>Reason</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>${reqs.length===0?`<tr><td colspan="7" class="empty">कुनै पनि loan request छैन</td></tr>`:
             reqs.map(r=>`<tr>
               <td>${r.memberName||'—'}</td>
@@ -1885,7 +1987,7 @@ async function renderLoanRequests(){
                   <button class="btnSm" style="font-size:11px;padding:5px 10px" onclick="approveLoanReq('${r.id}','${r.memberId}','${r.memberName}',${r.amount})">✅</button>
                   <button class="btnDanger" style="padding:5px 8px;font-size:11px" onclick="rejectLoanReq('${r.id}','${r.memberId}','${r.memberName}')">❌</button>
                 `:''}
-                <button class="btnDanger" style="padding:5px 8px;font-size:11px" onclick="delPR('${r.id}')">🗑</button>
+                <button class="btnDanger" style="padding:5px 8px;font-size:11px" onclick="deletePayRequest('${r.id}')">🗑</button>
               </td>
             </tr>`).join('')}
           </tbody>
@@ -1942,7 +2044,7 @@ async function renderLoanRequestForm(){
     ${reqs.length>0?`<div class="card">
       <div class="cardHead">My Loan Requests</div>
       <div class="tableWrap"><table>
-        <thead><tr><th>Date</th><th>Amount</th><th>Duration</th><th>Status</th></tr></thead>
+        <thead><tr><th>Date</th><th>रकम</th><th>Duration</th><th>Status</th></tr></thead>
         <tbody>${reqs.map(r=>`<tr>
           <td>${r.dateBS||r.date||'—'}</td>
           <td style="font-weight:700;color:var(--gold)">${fmt(r.amount)}</td>
@@ -1984,23 +2086,23 @@ async function renderSavings(){
     c.innerHTML=`
       <div class="pageTitle"><span>🐷</span>Savings</div>
       <div class="statsGrid" style="grid-template-columns:repeat(2,1fr);max-width:320px">
-        <div class="statCard"><div class="sIcon">🐷</div><div class="sVal" style="color:#34d399">${fmt(total)}</div><div class="sLabel">Total Savings</div></div>
+        <div class="statCard"><div class="sIcon">🐷</div><div class="sVal" style="color:#34d399">${fmt(total)}</div><div class="sLabel">कुल बचत</div></div>
         <div class="statCard"><div class="sIcon">👥</div><div class="sVal">${[...new Set(savs.map(s=>s.memberId))].length}</div><div class="sLabel">Members</div></div>
       </div>
       <div class="formCard">
         <div class="cardHead">+ Add Savings</div>
         <div class="formGrid">
           <div class="field"><label>Member</label><select id="sMember"><option value="">Select</option>${members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></div>
-          <div class="field"><label>Amount (Rs.)</label><input type="number" id="sAmt" placeholder="1000"/></div>
-          <div class="field"><label>Payment Method</label><select id="sMethod">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></div>
+          <div class="field"><label>रकम (Rs.)</label><input type="number" id="sAmt" placeholder="1000"/></div>
+          <div class="field"><label>Payment माध्यम</label><select id="sमाध्यम">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></div>
           <div class="field"><label>Date</label><input type="date" id="sDate" value="${todayStr()}"/></div>
-          <div class="field"><label>Note</label><input type="text" id="sNote" placeholder="Monthly savings..."/></div>
+          <div class="field"><label>विवरण</label><input type="text" id="sविवरण" placeholder="Monthly savings..."/></div>
         </div>
         <div class="formActions"><button class="btnSm" onclick="saveSaving()">Save</button></div>
       </div>
       <div class="card">
         <div class="tableWrap"><table>
-          <thead><tr><th>Member</th><th>Amount</th><th>Method</th><th>Date (BS)</th><th>Note</th><th>Del</th></tr></thead>
+          <thead><tr><th>Member</th><th>रकम</th><th>माध्यम</th><th>मिति (BS)</th><th>विवरण</th><th>Del</th></tr></thead>
           <tbody>${savs.length===0?`<tr><td colspan="6" class="empty">कुनै पनि savings छैन</td></tr>`:
             savs.map(s=>`<tr>
               <td>${s.memberName||'—'}</td>
@@ -2018,11 +2120,11 @@ async function renderSavings(){
   window.saveSaving=async()=>{
     const memberId=document.getElementById('sMember').value;
     const amt=Number(document.getElementById('sAmt').value);
-    const method=document.getElementById('sMethod').value;
+    const method=document.getElementById('sमाध्यम').value;
     const date=document.getElementById('sDate').value;
-    const note=document.getElementById('sNote').value;
+    const note=document.getElementById('sविवरण').value;
     if(!memberId){toast('Member select garnus!','error');return;}
-    if(!amt||amt<=0){toast('Amount haalnuhos!','error');return;}
+    if(!amt||amt<=0){toast('रकम haalnuhos!','error');return;}
     const memberName=members.find(m=>m.id===memberId)?.name||'';
     const dateBS=NepaliDate.convert(new Date(date)).str;
     await db.collection('savings').add({memberId,memberName,amount:amt,method,date,dateBS,note,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -2051,17 +2153,17 @@ async function renderFines(){
         <div class="cardHead">+ Add Fine / Due</div>
         <div class="formGrid">
           <div class="field"><label>Member</label><select id="fMember"><option value="">Select</option>${members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></div>
-          <div class="field"><label>Amount (Rs.)</label><input type="number" id="fAmt" placeholder="500"/></div>
+          <div class="field"><label>रकम (Rs.)</label><input type="number" id="fAmt" placeholder="500"/></div>
           <div class="field"><label>Category</label><select id="fCategory"><option value="fine">💰 Fine</option><option value="penalty">⚡ Penalty</option><option value="form">📝 Form Charge</option></select></div>
           <div class="field"><label>Reason</label><select id="fReason"><option>Late Payment Fine</option><option>Meeting Absence Fine</option><option>Rule Violation Fine</option><option>Delay Charge</option><option>Interest Penalty</option><option>Form Registration</option><option>Other</option></select></div>
           <div class="field"><label>Date</label><input type="date" id="fDate" value="${todayStr()}"/></div>
-          <div class="field"><label>Note</label><input type="text" id="fNote" placeholder="Details..."/></div>
+          <div class="field"><label>विवरण</label><input type="text" id="fविवरण" placeholder="Details..."/></div>
         </div>
         <div class="formActions"><button class="btnSm" onclick="saveFine()">Save Fine</button></div>
       </div>
       <div class="card">
         <div class="tableWrap"><table>
-          <thead><tr><th>Member</th><th>Category</th><th>Amount</th><th>Reason</th><th>Date (BS)</th><th>Paid By/When</th><th>Status</th><th>Action</th></tr></thead>
+          <thead><tr><th>Member</th><th>Category</th><th>रकम</th><th>Reason</th><th>मिति (BS)</th><th>Paid By/When</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>${fines.length===0?`<tr><td colspan="6" class="empty">कुनै पनि fine छैन</td></tr>`:
             fines.map(f=>`<tr>
               <td>${f.memberName||'—'}</td>
@@ -2085,9 +2187,9 @@ async function renderFines(){
     const category=document.getElementById('fCategory')?.value||'fine';
     const reason=document.getElementById('fReason').value;
     const date=document.getElementById('fDate').value;
-    const note=document.getElementById('fNote').value;
+    const note=document.getElementById('fविवरण').value;
     if(!memberId){toast('Member select garnus!','error');return;}
-    if(!amt||amt<=0){toast('Amount haalnuhos!','error');return;}
+    if(!amt||amt<=0){toast('रकम haalnuhos!','error');return;}
     const memberName=members.find(m=>m.id===memberId)?.name||'';
     const dateBS=NepaliDate.convert(new Date(date)).str;
     await db.collection('fines').add({memberId,memberName,amount:amt,category,reason,date,dateBS,note,status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
@@ -2157,7 +2259,7 @@ async function renderInterest(){
       <div class="card">
         <div class="cardHead">All Payments Detail</div>
         <div class="tableWrap"><table>
-          <thead><tr><th>Member</th><th>Date (BS)</th><th>Total Paid</th><th>Principal</th><th>Interest</th><th>Remaining</th></tr></thead>
+          <thead><tr><th>Member</th><th>मिति (BS)</th><th>जम्मा तिरेको</th><th>Principal</th><th>Interest</th><th>Remaining</th></tr></thead>
           <tbody>${allPayments.length===0?`<tr><td colspan="6" class="empty">कुनै payment छैन</td></tr>`:
             allPayments.sort((a,b)=>(b.date||'')>(a.date||'')?1:-1).map(p=>`<tr>
               <td style="font-weight:700">${p.memberName||'—'}</td>
@@ -2190,7 +2292,7 @@ async function renderMembers(){
           <div class="field"><label>Password</label><input type="password" id="mPass" placeholder="Min 6 chars"/></div>
           <div class="field"><label>Phone</label><input type="text" id="mPhone" placeholder="9800000000"/></div>
           <div class="field"><label>Member ID</label><input type="text" id="mId" placeholder="CLB-001"/></div>
-          <div class="field"><label>Join Date (BS) जस्तै: 2081-05-15</label><input type="text" id="mJoinBS" placeholder="2081-05-15"/></div>
+          <div class="field"><label>Join मिति (BS) जस्तै: 2081-05-15</label><input type="text" id="mJoinBS" placeholder="2081-05-15"/></div>
           <div class="field"><label>Join Date (AD)</label><input type="date" id="mJoin" value="${todayStr()}"/></div>
           <div class="field"><label>Profile Photo</label><input type="file" id="mPhoto" accept="image/*" style="padding:8px"/></div>
           <div class="field"><label>Verified</label><select id="mVerified"><option value="true">✅ Verified</option><option value="false">⏳ Pending</option></select></div>
@@ -2303,7 +2405,7 @@ async function renderMeetings(){
     const upcoming=meetings.filter(m=>m.date>=todayStr());
     const past=meetings.filter(m=>m.date<todayStr());
     c.innerHTML=`
-      <div class="pageTitle"><span>📅</span>Meetings & Notes</div>
+      <div class="pageTitle"><span>📅</span>Meetings & विवरणs</div>
       ${isAdmin?`<div class="formCard">
         <div class="cardHead">+ Add Meeting</div>
         <div class="formGrid">
@@ -2311,8 +2413,8 @@ async function renderMeetings(){
           <div class="field"><label>Date</label><input type="date" id="mtDate" value="${todayStr()}"/></div>
           <div class="field"><label>Time</label><input type="time" id="mtTime"/></div>
           <div class="field"><label>Location</label><input type="text" id="mtLoc" placeholder="Club Hall / Online"/></div>
-          <div class="field" style="grid-column:1/-1"><label>Agenda / Notes</label>
-            <textarea id="mtNotes" rows="3" placeholder="Meeting agenda ra notes..."></textarea>
+          <div class="field" style="grid-column:1/-1"><label>Agenda / विवरणs</label>
+            <textarea id="mtविवरणs" rows="3" placeholder="Meeting agenda ra notes..."></textarea>
           </div>
         </div>
         <div class="formActions"><button class="btnSm" onclick="saveMeeting()">Save Meeting</button></div>
@@ -2349,7 +2451,7 @@ async function renderMeetings(){
     const date=document.getElementById('mtDate').value;
     const time=document.getElementById('mtTime').value;
     const location=document.getElementById('mtLoc').value;
-    const notes=document.getElementById('mtNotes').value;
+    const notes=document.getElementById('mtविवरणs').value;
     if(!title||!date){toast('Title ra date haalnuhos!','error');return;}
     await db.collection('meetings').add({title,date,time,location,notes,createdBy:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     await addNotif(`📅 Naya meeting: ${title} — ${NepaliDate.convert(new Date(date)).str}${time?' at '+time:''}${location?' @ '+location:''}`,'info','all');
@@ -2386,13 +2488,13 @@ async function renderReports(){
       <div class="statCard"><div class="sIcon">💰</div><div class="sVal" style="color:#4ade80">${fmt(totalInc)}</div><div class="sLabel">Total Income</div></div>
       <div class="statCard"><div class="sIcon">📤</div><div class="sVal" style="color:#f87171">${fmt(totalExp)}</div><div class="sLabel">Total Expense</div></div>
       <div class="statCard"><div class="sIcon">🏦</div><div class="sVal" style="color:var(--gold)">${fmt(totalInc-totalExp)}</div><div class="sLabel">Net Balance</div></div>
-      <div class="statCard"><div class="sIcon">🐷</div><div class="sVal" style="color:#34d399">${fmt(savs.reduce((a,s)=>a+s.amount,0))}</div><div class="sLabel">Total Savings</div></div>
+      <div class="statCard"><div class="sIcon">🐷</div><div class="sVal" style="color:#34d399">${fmt(savs.reduce((a,s)=>a+s.amount,0))}</div><div class="sLabel">कुल बचत</div></div>
       <div class="statCard"><div class="sIcon">🏦</div><div class="sVal" style="color:#f87171">${fmt(loans.filter(l=>l.status!=='paid').reduce((a,l)=>a+(l.remaining||0),0))}</div><div class="sLabel">Loan Outstanding</div></div>
     </div>
     <div class="card" style="margin-bottom:14px">
       <div class="cardHead">Member-wise Savings Summary</div>
       <div class="tableWrap"><table>
-        <thead><tr><th>Member</th><th>Total Savings</th><th>Loan Remaining</th><th>Fines Paid</th></tr></thead>
+        <thead><tr><th>Member</th><th>कुल बचत</th><th>Loan Remaining</th><th>Fines Paid</th></tr></thead>
         <tbody id="memberSummaryBody"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody>
       </table></div>
     </div>
@@ -2515,7 +2617,7 @@ async function renderActivityLog(){
       <button class="btnSm btnGreen" onclick="exportAllDataExcel()">📊 Excel Backup</button>
     </div>
     <div class="card"><div class="tableWrap"><table>
-      <thead><tr><th>Date (BS)</th><th>Action</th><th>Description</th><th>By</th><th>Time</th></tr></thead>
+      <thead><tr><th>मिति (BS)</th><th>Action</th><th>Description</th><th>By</th><th>Time</th></tr></thead>
       <tbody>${logs.length===0?`<tr><td colspan="5" class="empty">कुनै पनिactivity छैन</td></tr>`:
         logs.map(l=>`<tr>
           <td style="color:var(--gold);font-weight:600">${l.dateBS||'—'}</td>
@@ -2571,14 +2673,14 @@ async function renderMyFees(){
     <div class="pageTitle"><span>💰</span>My Fees & Payments</div>
     ${pFines>0?`<div class="dueAlert">⚠️ तपाईको  ${fmt(pFines)} fine tirna baki cha!</div>`:''}
     <div class="statsGrid">
-      <div class="statCard"><div class="sIcon">✅</div><div class="sVal" style="color:#4ade80">${fmt(paid)}</div><div class="sLabel">Total Paid</div></div>
+      <div class="statCard"><div class="sIcon">✅</div><div class="sVal" style="color:#4ade80">${fmt(paid)}</div><div class="sLabel">जम्मा तिरेको</div></div>
       <div class="statCard"><div class="sIcon">⚠️</div><div class="sVal" style="color:#f87171">${fmt(pFines)}</div><div class="sLabel">Pending Fines</div></div>
       <div class="statCard"><div class="sIcon">📋</div><div class="sVal">${txs.length}</div><div class="sLabel">Transactions</div></div>
     </div>
     <div class="card">
       <div class="cardHead">Transaction History</div>
       <div class="tableWrap"><table>
-        <thead><tr><th>Date (BS)</th><th>Category</th><th>Method</th><th>Amount</th></tr></thead>
+        <thead><tr><th>मिति (BS)</th><th>Category</th><th>माध्यम</th><th>रकम</th></tr></thead>
         <tbody>${txs.length===0?`<tr><td colspan="4" class="empty">कुनै पनिtransaction छैन</td></tr>`:
           txs.map(t=>`<tr>
             <td>${t.dateBS||NepaliDate.convert(new Date(t.date||Date.now())).str}</td>
@@ -2592,7 +2694,7 @@ async function renderMyFees(){
     <div class="card">
       <div class="cardHead">My Fines</div>
       <div class="tableWrap"><table>
-        <thead><tr><th>Reason</th><th>Amount</th><th>Date (BS)</th><th>Status</th></tr></thead>
+        <thead><tr><th>Reason</th><th>रकम</th><th>मिति (BS)</th><th>Status</th></tr></thead>
         <tbody>${fines.length===0?`<tr><td colspan="4" class="empty">कुनै पनिfine छैन 🎉</td></tr>`:
           fines.map(f=>`<tr>
             <td>${f.reason||'—'}</td>
@@ -2614,7 +2716,7 @@ async function viewLoanHistory(loanId,name){
   modal.innerHTML=`<div class="modalCard" style="max-width:560px">
     <h2>💳 ${name} — Payment History</h2>
     <div class="tableWrap"><table>
-      <thead><tr><th>Date (BS)</th><th>Total</th><th>Principal</th><th>Interest</th><th>Method</th><th>Remaining</th></tr></thead>
+      <thead><tr><th>मिति (BS)</th><th>Total</th><th>Principal</th><th>Interest</th><th>माध्यम</th><th>Remaining</th></tr></thead>
       <tbody>${payments.length===0?`<tr><td colspan="6" class="empty">कुनै पनिpayment छैन</td></tr>`:
         payments.map(p=>`<tr>
           <td>${p.dateBS||p.date||'—'}</td>
@@ -2637,7 +2739,7 @@ async function renderMyLoans(){
   const loans=snap.docs.map(d=>({id:d.id,...d.data()}));
   const due=loans.filter(l=>l.status!=='paid').reduce((a,l)=>a+(l.remaining||0),0);
   c.innerHTML=`
-    <div class="pageTitle"><span>🏦</span>My Loans</div>
+    <div class="pageTitle"><span>🏦</span>मेरो ऋण</div>
     ${due>0?`<div class="dueAlert">⚠️ तपाईको  ${fmt(due)} लोन तिर्न बाँकि छ।!</div>`:''}
     <div class="statsGrid" style="grid-template-columns:repeat(2,1fr);max-width:320px">
       <div class="statCard"><div class="sIcon">🏦</div><div class="sVal" style="color:#f87171">${fmt(due)}</div><div class="sLabel">Total Due</div></div>
@@ -2666,28 +2768,37 @@ async function renderMyLoans(){
     </div>`;
 }
 
-// ====== MY SAVINGS ======
+// ====== मेरो बचत ======
 async function renderMySavings(){
   const c=document.getElementById('mainContent');
   const snap=await db.collection('savings').where('memberId','==',currentUser.uid).get().catch(()=>({docs:[]}));
   const savs=snap.docs.map(d=>({id:d.id,...d.data()}));
-  const total=savs.reduce((a,s)=>a+s.amount,0);
+  const MONTHS=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुष','माघ','फागुन','चैत'];
+  const bsOf=x=>{try{const b=NepaliDate.convert(new Date(x.date||Date.now()));return{y:b.y??b.year,m:b.m??b.month,d:b.d??b.day,str:b.str||''};}catch(e){return{y:0,m:0,d:0,str:x.dateBS||''};}};
+  savs.forEach(x=>x._bs=bsOf(x));
+  savs.sort((a,b)=>(a.date||'')>(b.date||'')?1:-1);
+  const groups={};
+  savs.forEach(x=>{const k=x._bs.y+'-'+String(x._bs.m).padStart(2,'0');(groups[k]=groups[k]||[]).push(x);});
+  const total=savs.reduce((a,s)=>a+Number(s.amount||0),0);
+  const rows=Object.keys(groups).sort().map(k=>{
+    const g=groups[k],m=g[0]._bs.m,y=g[0]._bs.y,sub=g.reduce((a,s)=>a+Number(s.amount||0),0);
+    return `<tr style="background:#F1F5F9"><td colspan="4" style="font-weight:800;color:#0F172A;padding:10px 8px">${MONTHS[(m-1)%12]||''} ${y} <span style="float:right;color:#15803D">${fmt(sub)}</span></td></tr>`+
+      g.map((x,i)=>`<tr>
+        <td style="font-weight:800;color:#64748B">${i+1}</td>
+        <td>${x._bs.str||x.dateBS||''}</td>
+        <td style="font-weight:800;color:#15803D">${fmt(x.amount)}</td>
+        <td>${x.method||'Cash'}${x.note?' · '+x.note:''}</td>
+      </tr>`).join('');
+  }).join('');
   c.innerHTML=`
-    <div class="pageTitle"><span>🐷</span>My Savings</div>
+    <div class="pageTitle"><span>🐷</span>मेरो बचत</div>
     <div class="statsGrid" style="grid-template-columns:repeat(2,1fr);max-width:320px">
-      <div class="statCard"><div class="sIcon">🐷</div><div class="sVal" style="color:#34d399">${fmt(total)}</div><div class="sLabel">Total Savings</div></div>
-      <div class="statCard"><div class="sIcon">📋</div><div class="sVal">${savs.length}</div><div class="sLabel">Records</div></div>
+      <div class="statCard"><div class="sIcon">🐷</div><div class="sVal" style="color:#15803D">${fmt(total)}</div><div class="sLabel">कुल बचत</div></div>
+      <div class="statCard"><div class="sIcon">📋</div><div class="sVal">${savs.length}</div><div class="sLabel">जम्मा रेकर्ड</div></div>
     </div>
     <div class="card"><div class="tableWrap"><table>
-      <thead><tr><th>Date (BS)</th><th>Amount</th><th>Method</th><th>Note</th></tr></thead>
-      <tbody>${savs.length===0?`<tr><td colspan="4" class="empty">कुनै पनिsavings record छैन</td></tr>`:
-        savs.map(s=>`<tr>
-          <td>${s.dateBS||NepaliDate.convert(new Date(s.date||Date.now())).str}</td>
-          <td style="font-weight:800;color:#34d399">${fmt(s.amount)}</td>
-          <td>${s.method||'Cash'}</td>
-          <td>${s.note||'—'}</td>
-        </tr>`).join('')}
-      </tbody>
+      <thead><tr><th>क्र.</th><th>मिति (BS)</th><th>रकम</th><th>विवरण</th></tr></thead>
+      <tbody>${savs.length===0?`<tr><td colspan="4" class="empty">कुनै बचत रेकर्ड छैन</td></tr>`:rows}</tbody>
     </table></div></div>`;
 }
 
@@ -3310,7 +3421,7 @@ async function renderPayRequest(){
           <div class="field"><label>रकम</label><input type="number" id="pra" placeholder="5000"/></div>
           <div class="field"><label>तरिका</label><select id="prm"><option>Cash</option><option>eSewa</option><option>Khalti</option><option>Bank Transfer</option></select></div>
           <div class="field"><label>मिति</label><input type="date" id="prd" value="${todayStr()}"/></div>
-          <div id="interestNote" style="display:none;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);border-radius:10px;padding:10px 14px;font-size:12px;color:#fbbf24;font-weight:600;grid-column:1/-1">
+          <div id="interestविवरण" style="display:none;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);border-radius:10px;padding:10px 14px;font-size:12px;color:#fbbf24;font-weight:600;grid-column:1/-1">
             💹 <b>ब्याज मात्र</b> तिर्दै हुनुहुन्छ — यो Loan को Principle मा count हुँदैन, ब्याज मात्र हो।
           </div>
           <div class="field" style="grid-column:1/-1"><label>नोट</label><textarea id="prn" rows="2" placeholder="विवरण..."></textarea></div>
@@ -3324,7 +3435,7 @@ async function renderPayRequest(){
       </tbody></table></div></div>`:''}`;
   window._prTypeChange=()=>{
     const t=document.getElementById('prt')?.value;
-    const note=document.getElementById('interestNote');
+    const note=document.getElementById('interestविवरण');
     if(note) note.style.display=t==='interest'?'block':'none';
   };
   window.deleteMyPR=async(id)=>{
@@ -3445,6 +3556,25 @@ async function showPayBox(){
   document.body.appendChild(modal);
 }
 window.showPayBox=showPayBox;
+</script>
+
+<script>
+(function(){
+  const TABS=[['dashboard','🏠','होम'],['myloans','🏦','ऋण'],['myfees','🧾','कारोबार'],['notifications','🔔','सूचना'],['profile','👤','प्रोफाइल']];
+  function renderBottomNav(){
+    let n=document.getElementById('dbsBottomNav');
+    if(!n){n=document.createElement('nav');n.id='dbsBottomNav';document.body.appendChild(n);}
+    n.style.display=window.innerWidth<=768?'flex':'none';
+    n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
+  }
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);setTimeout(renderBottomNav,0);return r;};}
+  window.addEventListener('resize',renderBottomNav);
+  if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
+  setTimeout(renderBottomNav,800);
+})();
+</script>
+<script>
+window.deletePayRequest=async function(id){if(!confirm('यो भुक्तानी अनुरोध हटाउने?'))return;try{await db.collection('payRequests').doc(id).delete();alert('हटाइयो ✓');}catch(e){alert('हटाउन सकिएन: '+e.message);}};
 </script>
 </body>
 </html>
