@@ -2820,9 +2820,16 @@ async function renderMySavings(){
   const snap=await db.collection('savings').where('memberId','==',currentUser.uid).get().catch(()=>({docs:[]}));
   const savs=snap.docs.map(d=>({id:d.id,...d.data()}));
   const MONTHS=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुष','माघ','फागुन','चैत'];
-  const bsOf=x=>{try{const b=NepaliDate.convert(new Date(x.date||Date.now()));return{y:b.y??b.year,m:b.m??b.month,d:b.d??b.day,str:b.str||''};}catch(e){return{y:0,m:0,d:0,str:x.dateBS||''};}};
+  const dev=t=>String(t||'').replace(/[०-९]/g,c=>'०१२३४५६७८९'.indexOf(c));
+  const bsOf=x=>{
+    const raw=x.dateBS||x.bs_date||x.bsDate||'';
+    const m1=dev(raw).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if(m1)return{y:+m1[1],m:+m1[2],d:+m1[3],str:raw};
+    try{const ad=x.date?new Date(String(x.date).slice(0,10)+'T00:00:00'):new Date();const bb=NepaliDate.convert(ad);return{y:bb.y??bb.year,m:bb.m??bb.month,d:bb.d??bb.day,str:bb.str||raw};}
+    catch(e){return{y:0,m:0,d:0,str:raw};}
+  };
   savs.forEach(x=>x._bs=bsOf(x));
-  savs.sort((a,b)=>(a.date||'')>(b.date||'')?1:-1);
+  savs.sort((a,b)=>(a._bs.y-b._bs.y)||(a._bs.m-b._bs.m)||(a._bs.d-b._bs.d));
   const groups={};
   savs.forEach(x=>{const k=x._bs.y+'-'+String(x._bs.m).padStart(2,'0');(groups[k]=groups[k]||[]).push(x);});
   const total=savs.reduce((a,s)=>a+Number(s.amount||0),0);
