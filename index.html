@@ -519,6 +519,11 @@ table th{font-size:14px!important}
 table td{font-size:16px!important;font-weight:600}
 button{font-size:16px!important}
 .card,.statCard{font-size:16px}
+
+/* ══ TAP ANIMATION + SMALLER HERO (member dashboard) ══ */
+button{transition:transform .12s ease,background .2s ease,box-shadow .2s ease}
+button:active{transform:scale(.92)}
+button:active:not(:disabled){box-shadow:inset 0 2px 6px rgba(15,23,42,.12)}
 </style>
 </head>
 <body>
@@ -1401,66 +1406,75 @@ async function renderMemberHome(){
   const c=document.getElementById('mainContent');
   const uid=currentUser.uid;
   const q=(col)=>db.collection(col).where('memberId','==',uid).get().catch(()=>({docs:[]}));
-  const [sv,ln,tx,fn,pr]=await Promise.all([q('savings'),q('loans'),q('transactions'),q('fines'),db.collection('payRequests').where('memberId','==',uid).get().catch(()=>({docs:[]}))]);
+  const [sv,ln,tx,fn,pr,balDoc]=await Promise.all([q('savings'),q('loans'),q('transactions'),q('fines'),db.collection('payRequests').where('memberId','==',uid).get().catch(()=>({docs:[]})),db.collection('settings').doc('balance').get().catch(()=>null)]);
   const savs=sv.docs.map(d=>d.data());
   const loans=ln.docs.map(d=>({id:d.id,...d.data()}));
   const txs=tx.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||'')>(a.date||'')?1:-1);
   const fines=fn.docs.map(d=>d.data());
+  const bal=balDoc&&balDoc.exists?balDoc.data():null;
   const totalSav=savs.reduce((a,x)=>a+Number(x.amount||0),0);
   const activeL=loans.filter(l=>l.status!=='paid');
   const loanRem=activeL.reduce((a,l)=>a+Number(l.remaining??l.amount??0),0);
   const loanPaid=loans.reduce((a,l)=>a+(Number(l.amount||0)-Number(l.remaining??l.amount??0)),0);
   const finesDue=fines.filter(f=>f.status==='pending').reduce((a,f)=>a+Number(f.amount||0),0);
   const pending=pr.docs.filter(d=>d.data().status==='pending').length;
-  const balDoc=await db.collection('settings').doc('balance').get().catch(()=>null);
-  const bal=balDoc&&balDoc.exists?balDoc.data():null;
   const dateStr=x=>{try{return NepaliDate.convert(new Date(x.date||Date.now())).str;}catch(e){return x.dateBS||'';}};
-  const btn=(icon,label,page,bg)=>`<button onclick="navigate('${page}')" style="flex:1;border:0;border-radius:16px;padding:14px 8px;background:${bg};display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit"><span style="font-size:22px">${icon}</span><span style="font-size:13px;font-weight:800;color:#0F172A">${label}</span></button>`;
+  const tile=(l,v,col)=>`<div style="background:rgba(255,255,255,.75);border:1px solid rgba(15,23,42,.06);border-radius:14px;padding:11px 12px"><div style="font-size:12px;color:#64748B;font-weight:700">${l}</div><div class="cnt" data-to="${v}" style="font-size:19px;font-weight:900;color:${col}">0</div></div>`;
+  const btn=(icon,label,page)=>`<button onclick="navigate('${page}')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(6px)"><span style="font-size:20px">${icon}</span><span style="font-size:13px;font-weight:800;color:#0F172A">${label}</span></button>`;
   c.innerHTML=`
-    <div style="background:linear-gradient(135deg,#FFF7ED,#FFFFFF);border:1px solid #FED7AA;border-radius:22px;padding:18px;margin-bottom:14px">
-      <div style="font-size:14px;font-weight:800;color:#9A3412">🐷 मेरो बचत</div>
-      <div style="font-size:34px;font-weight:900;color:#15803D;margin:4px 0 12px">${fmt(totalSav)}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">ऋण बाँकी</div><div style="font-size:19px;font-weight:900;color:#B91C1C">${fmt(loanRem)}</div></div>
-        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">ऋण तिरेको</div><div style="font-size:19px;font-weight:900;color:#1D4ED8">${fmt(loanPaid)}</div></div>
-        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">जरिवाना बाँकी</div><div style="font-size:19px;font-weight:900;color:#EA580C">${fmt(finesDue)}</div></div>
-        <div style="background:#FFFFFF;border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">Pay Request</div><div style="font-size:19px;font-weight:900;color:#0F172A">${pending} बाँकी</div></div>
+    <div style="background:linear-gradient(135deg,#FFFBF5,#FFFFFF);border:1px solid #FFEDD5;border-radius:18px;padding:12px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-size:13px;font-weight:800;color:#9A3412">🐷 मेरो बचत</div>
+        <button onclick="toggleBalHide()" id="balEye" style="border:0;border-radius:10px;background:#FFF7ED;color:#EA580C;font-size:12px;font-weight:800;padding:4px 10px;cursor:pointer">👁 देखाउनुस्</button>
+      </div>
+      <div id="savAmt" data-hid="0" style="font-size:24px;font-weight:900;color:#15803D;margin:2px 0 8px;letter-spacing:-.3px"><span class="cnt" data-to="${totalSav}">0</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        ${tile('ऋण बाँकी',loanRem,'#B91C1C')}${tile('ऋण तिरेको',loanPaid,'#1D4ED8')}${tile('जरिवाना बाँकी',finesDue,'#EA580C')}
+        <div style="background:rgba(255,255,255,.75);border:1px solid rgba(15,23,42,.06);border-radius:14px;padding:11px 12px"><div style="font-size:12px;color:#64748B;font-weight:700">Pay Request</div><div style="font-size:19px;font-weight:900;color:#0F172A">${pending} बाँकी</div></div>
       </div>
     </div>
-    <div style="display:flex;gap:10px;margin-bottom:16px">
-      ${btn('🐷','मेरो बचत','mysavings','#FFFFFF')}
-      ${btn('🏦','मेरो ऋण','myloans','#FFFFFF')}
-    </div>
-    <div style="display:flex;gap:10px;margin-bottom:18px">
-      ${btn('📝','ऋण माग','loanrequest','#FFFFFF')}
-      ${btn('💸','भुक्तानी पठाउनुस्','payrequest','#FFFFFF')}
-    </div>
-    
-    ${activeL.length?`<div style="font-size:16px;font-weight:900;color:#0F172A;margin:6px 0 10px">मेरो ऋण र किस्ता</div>
-      ${activeL.map(l=>{const rem=Number(l.remaining??l.amount??0),amt=Number(l.amount||0),rate=Number(l.rate||0),mInt=Math.round(rem*rate/100),emi=Number(l.emi||0),pct=amt?Math.min(100,Math.round((amt-rem)/amt*100)):0;return `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:18px;padding:14px;margin-bottom:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:15px;font-weight:800;color:#0F172A">${l.loanType||l.type||'ऋण'}</div><div style="font-size:12px;color:#64748B">ब्याज ${rate}%</div></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-          <div><div style="font-size:11px;color:#64748B;font-weight:700">कुल ऋण</div><div style="font-size:15px;font-weight:900;color:#0F172A">${fmt(amt)}</div></div>
-          <div><div style="font-size:11px;color:#64748B;font-weight:700">तिरेको</div><div style="font-size:15px;font-weight:900;color:#1D4ED8">${fmt(amt-rem)}</div></div>
-          <div><div style="font-size:11px;color:#64748B;font-weight:700">बाँकी (Hold)</div><div style="font-size:15px;font-weight:900;color:#B91C1C">${fmt(rem)}</div></div>
-          <div><div style="font-size:11px;color:#64748B;font-weight:700">मासिक किस्ता</div><div style="font-size:15px;font-weight:900;color:#EA580C">${emi?fmt(emi):fmt(mInt)+' (ब्याज)'}</div></div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">${btn('🐷','बचत','mysavings')}${btn('🏦','ऋण','myloans')}${btn('📝','ऋण माग','loanrequest')}</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">${btn('💸','भुक्तानी','payrequest')}${btn('📅','बैठक','meetings')}${btn('👤','प्रोफाइल','profile')}</div>
+    ${activeL.length?`<div style="font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 8px">मेरो ऋण र किस्ता</div>
+      ${activeL.map(l=>{const rem=Number(l.remaining??l.amount??0),amt=Number(l.amount||0),rate=Number(l.rate||0),mInt=Math.round(rem*rate/100),emi=Number(l.emi||0),pct=amt?Math.min(100,Math.round((amt-rem)/amt*100)):0;return `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:12px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between"><div style="font-size:14px;font-weight:800;color:#0F172A">${l.loanType||l.type||'ऋण'}</div><div style="font-size:12px;color:#64748B">ब्याज ${rate}%</div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:13px">
+          <div>कुल: <b>${fmt(amt)}</b></div><div>तिरेको: <b style="color:#1D4ED8">${fmt(amt-rem)}</b></div>
+          <div>बाँकी (Hold): <b style="color:#B91C1C">${fmt(rem)}</b></div><div>किस्ता: <b style="color:#EA580C">${emi?fmt(emi):fmt(mInt)+' (ब्याज)'}</b></div>
         </div>
-        <div style="height:8px;background:#F1F5F9;border-radius:8px;margin-top:12px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#1D4ED8"></div></div>
-        <div style="font-size:11px;color:#64748B;margin-top:4px">${pct}% तिरिसकियो</div>
-      </div>`;}).join('')}`:''}
-    <div style="font-size:16px;font-weight:900;color:#0F172A;margin:6px 0 10px">क्लबको रकम</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px">
-      <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:14px"><div style="font-size:12px;color:#64748B;font-weight:700">🏦 बैंक ब्यालेन्स</div><div style="font-size:18px;font-weight:900;color:#0F172A">${bal&&bal.bank!=null?fmt(bal.bank):'—'}</div></div>
-      <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:14px"><div style="font-size:12px;color:#64748B;font-weight:700">📈 Stock ब्यालेन्स</div><div style="font-size:18px;font-weight:900;color:#0F172A">${bal&&bal.stock!=null?fmt(bal.stock):'—'}</div></div>
+        <div style="height:6px;background:#F1F5F9;border-radius:6px;margin-top:10px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#1D4ED8"></div></div></div>`;}).join('')}`:''}
+    <div style="font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 8px">क्लबको रकम</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <div style="background:rgba(255,255,255,.75);border:1px solid rgba(15,23,42,.06);border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">🏦 बैंक</div><div class="cnt" data-to="${bal&&bal.bank!=null?Number(bal.bank):''}" style="font-size:18px;font-weight:900;color:#0F172A">${bal&&bal.bank!=null?'':'—'}</div></div>
+      <div style="background:rgba(255,255,255,.75);border:1px solid rgba(15,23,42,.06);border-radius:14px;padding:12px"><div style="font-size:12px;color:#64748B;font-weight:700">📈 Stock</div><div class="cnt" data-to="${bal&&bal.stock!=null?Number(bal.stock):''}" style="font-size:18px;font-weight:900;color:#0F172A">${bal&&bal.stock!=null?'':'—'}</div></div>
     </div>
-    <div style="font-size:16px;font-weight:900;color:#0F172A;margin:6px 0 10px">हालका कारोबार</div>
-    <div style="background:#FFFFFF;border-radius:18px;border:1px solid #E2E8F0;overflow:hidden">
-      ${txs.length===0?'<div style="padding:24px;text-align:center;color:#94A3B8">कुनै कारोबार छैन</div>':txs.slice(0,6).map(t=>`
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #F1F5F9">
-          <div><div style="font-size:14px;font-weight:800;color:#0F172A">${t.category||'कारोबार'}</div><div style="font-size:12px;color:#64748B">${dateStr(t)}</div></div>
-          <div style="font-size:15px;font-weight:900;color:${t.type==='income'?'#15803D':'#B91C1C'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</div>
+    <div style="font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 8px">हालका कारोबार</div>
+    <div style="background:#FFFFFF;border-radius:16px;border:1px solid #E2E8F0;overflow:hidden">
+      ${txs.length===0?'<div style="padding:20px;text-align:center;color:#94A3B8">कुनै कारोबार छैन</div>':txs.slice(0,6).map(t=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border-bottom:1px solid #F1F5F9">
+          <div><div style="font-size:14px;font-weight:800;color:#0F172A">${t.category||'कारोबार'}</div><div style="font-size:11px;color:#64748B">${dateStr(t)}</div></div>
+          <div style="font-size:14px;font-weight:900;color:${t.type==='income'?'#15803D':'#B91C1C'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</div>
         </div>`).join('')}
-    </div>`;
+    </div>
+    <button onclick="doLogoutDBS()" style="width:100%;margin:16px 0 80px;padding:12px;border:1px solid #FCA5A5;border-radius:14px;background:rgba(254,226,226,.6);color:#B91C1C;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">🚪 लग आउट</button>`;
+  animateCounts();
+}
+function animateCounts(){
+  document.querySelectorAll('#mainContent .cnt').forEach(el=>{
+    const to=Number(el.dataset.to);if(!el.dataset.to||isNaN(to)){return;}
+    const t0=performance.now(),dur=900;
+    const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);const v=Math.round(to*e);el.textContent=fmt(v);if(k<1)requestAnimationFrame(step);};
+    requestAnimationFrame(step);
+  });
+}
+function toggleBalHide(){
+  const box=document.getElementById('savAmt'),b=document.getElementById('balEye');if(!box)return;
+  if(box.dataset.hid==='1'){box.dataset.hid='0';box.querySelector('.cnt').textContent=box.dataset.real||'';animateCounts();if(b)b.textContent='👁 देखाउनुस्';}
+  else{box.dataset.real=box.querySelector('.cnt').textContent;box.dataset.hid='1';box.querySelector('.cnt').textContent='xxxx';if(b)b.textContent='🙈 लुकाउनुस्';}
+}
+function doLogoutDBS(){
+  if(!confirm('लग आउट गर्ने?'))return;
+  try{firebase.auth().signOut().then(()=>location.reload());}catch(e){location.reload();}
 }
 
 async function renderDashboard(){
@@ -3564,7 +3578,8 @@ window.showPayBox=showPayBox;
   function renderBottomNav(){
     let n=document.getElementById('dbsBottomNav');
     if(!n){n=document.createElement('nav');n.id='dbsBottomNav';document.body.appendChild(n);}
-    n.style.display=window.innerWidth<=768?'flex':'none';
+    const loggedIn=(typeof currentUser!=='undefined')&&!!currentUser;
+    n.style.display=(window.innerWidth<=768&&loggedIn)?'flex':'none';
     n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
   if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);setTimeout(renderBottomNav,0);return r;};}
