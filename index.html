@@ -530,12 +530,6 @@ body{font-weight:600}
 b,strong,h1,h2,h3,.pageTitle,.sVal,.cnt{font-weight:800}
 @media (max-width:768px){.menuBtn,#menuBtn{display:none!important}}
 
-/* ══ ROUND 6: full width on phones ══ */
-@media (max-width:768px){
-  html,body{margin:0!important;padding:0!important}
-  .topbar{margin:0!important;width:100%!important;border-radius:0 0 18px 18px!important}
-  .main,.content,main,#mainContent,[class*="content"]{margin:0!important;max-width:100%!important;width:100%!important;padding-left:12px!important;padding-right:12px!important;box-sizing:border-box!important}
-}
 </style>
 </head>
 <body>
@@ -2621,10 +2615,12 @@ async function sendChat(){
 
 // ====== NOTIFICATIONS PAGE ======
 async function renderNotifications(){
-  await markAllRead();
+  try{await markAllRead();}catch(e){}
   const c=document.getElementById('mainContent');
-  const snap=await db.collection('notifications').where('target','in',['all',currentUser.uid]).orderBy('createdAt','desc').limit(50).get();
-  const notifs=snap.docs.map(d=>({id:d.id,...d.data()}));
+  let snap;
+  try{snap=await db.collection('notifications').where('target','in',['all',currentUser.uid]).get();}
+  catch(e){c.innerHTML='<div class="empty" style="padding:24px">सूचना लोड हुन सकेन। इन्टरनेट वा Firebase जाँच्नुस्।<br><small>'+(e.message||'')+'</small></div>';return;}
+  const notifs=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,50);
   c.innerHTML=`
     <div class="pageTitle"><span>🔔</span>All Notifications</div>
     <div class="card">
@@ -3606,7 +3602,7 @@ window.showPayBox=showPayBox;
     }
   });
   if(!document.getElementById('dbsBrand')){
-    bar.insertAdjacentHTML('beforebegin','<div id="dbsBrand" style="text-align:center;padding:12px 8px 4px"><div style="font-size:26px;font-weight:900;background:linear-gradient(90deg,#EA580C,#1D4ED8);-webkit-background-clip:text;background-clip:text;color:transparent">दाजुभाइ समूह</div><div style="font-size:13px;font-weight:700;color:#64748B;margin-top:2px">मिलिजुली अगाडि बढ्दै</div></div>');
+    bar.insertAdjacentHTML('beforebegin','<div id="dbsBrand" style="text-align:center;padding:16px 8px 6px"><div style="font-size:36px;font-weight:900;line-height:1.15;background:linear-gradient(90deg,#EA580C,#F97316,#1D4ED8);-webkit-background-clip:text;background-clip:text;color:transparent">दाजुभाइ समूह</div><div style="font-size:15px;font-weight:700;color:#475569;letter-spacing:1px;margin-top:4px">मिलिजुली अगाडि बढ्दै</div></div>');
   }
 }
 function addProfileLogout(){
