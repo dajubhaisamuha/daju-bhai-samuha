@@ -529,6 +529,13 @@ button:active:not(:disabled){box-shadow:inset 0 2px 6px rgba(15,23,42,.12)}
 body{font-weight:600}
 b,strong,h1,h2,h3,.pageTitle,.sVal,.cnt{font-weight:800}
 @media (max-width:768px){.menuBtn,#menuBtn{display:none!important}}
+
+/* ══ ROUND 6: full width on phones ══ */
+@media (max-width:768px){
+  html,body{margin:0!important;padding:0!important}
+  .topbar{margin:0!important;width:100%!important;border-radius:0 0 18px 18px!important}
+  .main,.content,main,#mainContent,[class*="content"]{margin:0!important;max-width:100%!important;width:100%!important;padding-left:12px!important;padding-right:12px!important;box-sizing:border-box!important}
+}
 </style>
 </head>
 <body>
@@ -1430,7 +1437,7 @@ async function renderMemberHome(){
     <div style="background:linear-gradient(135deg,#FFFBF5,#FFFFFF);border:1px solid #FFEDD5;border-radius:18px;padding:12px;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div style="font-size:13px;font-weight:800;color:#9A3412">🐷 मेरो बचत</div>
-        <button onclick="toggleBalHide()" id="balEye" style="border:0;border-radius:10px;background:#FFF7ED;color:#EA580C;font-size:12px;font-weight:800;padding:4px 10px;cursor:pointer">👁 देखाउनुस्</button>
+        <button onclick="toggleBalHide()" id="balEye" style="border:0;border-radius:10px;background:#FFF7ED;color:#EA580C;font-size:16px;padding:4px 10px;cursor:pointer">👁</button>
       </div>
       <div id="savAmt" data-hid="0" style="font-size:24px;font-weight:900;color:#15803D;margin:2px 0 8px;letter-spacing:-.3px"><span class="cnt" data-to="${totalSav}">0</span></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -1461,7 +1468,7 @@ async function renderMemberHome(){
           <div style="font-size:14px;font-weight:900;color:${t.type==='income'?'#15803D':'#B91C1C'}">${t.type==='income'?'+':'−'}${fmt(t.amount)}</div>
         </div>`).join('')}
     </div>
-    <button onclick="doLogoutDBS()" style="width:100%;margin:16px 0 80px;padding:12px;border:1px solid #FCA5A5;border-radius:14px;background:rgba(254,226,226,.6);color:#B91C1C;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">🚪 लग आउट</button>`;
+    `;
   animateCounts();
 }
 function kindBadge(t){
@@ -1483,8 +1490,8 @@ function animateCounts(){
 }
 function toggleBalHide(){
   const box=document.getElementById('savAmt'),b=document.getElementById('balEye');if(!box)return;
-  if(box.dataset.hid==='1'){box.dataset.hid='0';box.querySelector('.cnt').textContent=box.dataset.real||'';animateCounts();if(b)b.textContent='👁 देखाउनुस्';}
-  else{box.dataset.real=box.querySelector('.cnt').textContent;box.dataset.hid='1';box.querySelector('.cnt').textContent='xxxx';if(b)b.textContent='🙈 लुकाउनुस्';}
+  if(box.dataset.hid==='1'){box.dataset.hid='0';box.querySelector('.cnt').textContent=box.dataset.real||'';animateCounts();if(b)b.textContent='👁';}
+  else{box.dataset.real=box.querySelector('.cnt').textContent;box.dataset.hid='1';box.querySelector('.cnt').textContent='xxxx';if(b)b.textContent='🙈';}
 }
 function doLogoutDBS(){
   if(!confirm('लग आउट गर्ने?'))return;
@@ -3590,12 +3597,21 @@ window.showPayBox=showPayBox;
 (function(){
   const TABS=[['dashboard','🏠','होम'],['myloans','🏦','ऋण'],['myfees','🧾','कारोबार'],['notifications','🔔','सूचना'],['profile','👤','प्रोफाइल']];
   function ensureTopLogout(){
+  const old=document.getElementById('topLogout');if(old)old.remove();
   const bar=document.querySelector('.topbar');
-  if(!bar||document.getElementById('topLogout'))return;
-  const b=document.createElement('button');b.id='topLogout';b.type='button';b.textContent='🚪';b.title='लग आउट';
-  b.style.cssText='border:1px solid #FCA5A5;background:#FEF2F2;border-radius:12px;width:40px;height:40px;font-size:18px;cursor:pointer;margin-left:8px;flex-shrink:0';
-  b.onclick=()=>{if(confirm('लग आउट गर्ने?'))doLogoutDBS();};
-  bar.appendChild(b);
+  if(!bar)return;
+  bar.querySelectorAll('*').forEach(el=>{
+    if(el.childElementCount===0&&/Good (Morning|Evening|Afternoon)/.test(el.textContent||'')){
+      el.textContent=el.textContent.replace('Good Morning','शुभ बिहानी').replace('Good Evening','शुभ सन्ध्या').replace('Good Afternoon','शुभ दिउँसो');
+    }
+  });
+  if(!document.getElementById('dbsBrand')){
+    bar.insertAdjacentHTML('beforebegin','<div id="dbsBrand" style="text-align:center;padding:12px 8px 4px"><div style="font-size:26px;font-weight:900;background:linear-gradient(90deg,#EA580C,#1D4ED8);-webkit-background-clip:text;background-clip:text;color:transparent">दाजुभाइ समूह</div><div style="font-size:13px;font-weight:700;color:#64748B;margin-top:2px">मिलिजुली अगाडि बढ्दै</div></div>');
+  }
+}
+function addProfileLogout(){
+  const c=document.getElementById('mainContent');if(!c||document.getElementById('profLogout'))return;
+  c.insertAdjacentHTML('beforeend','<button id="profLogout" onclick="doLogoutDBS()" style="width:100%;margin:18px 0 90px;padding:13px;border:1px solid #FCA5A5;border-radius:14px;background:#FEF2F2;color:#B91C1C;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit">🚪 लग आउट</button>');
 }
 function renderBottomNav(){
     let n=document.getElementById('dbsBottomNav');
@@ -3605,7 +3621,7 @@ function renderBottomNav(){
     if(loggedIn)ensureTopLogout();
     n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
-  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);setTimeout(renderBottomNav,0);return r;};}
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);return r;};}
   window.addEventListener('resize',renderBottomNav);
   if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
   setTimeout(renderBottomNav,800);
