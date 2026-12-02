@@ -3645,5 +3645,6 @@ function renderBottomNav(){
 <script>
 window.deletePayRequest=async function(id){if(!confirm('यो भुक्तानी अनुरोध हटाउने?'))return;try{await db.collection('payRequests').doc(id).delete();alert('हटाइयो ✓');}catch(e){alert('हटाउन सकिएन: '+e.message);}};
 </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
 </body>
 </html>
