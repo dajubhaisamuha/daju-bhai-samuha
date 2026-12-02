@@ -2936,12 +2936,7 @@ async function renderMySavings(){
   const rows=Object.keys(groups).sort().reverse().map(k=>{
     const g=groups[k],m=g[0]._bs.m,y=g[0]._bs.y,sub=g.reduce((a,s)=>a+Number(s.amount||0),0);
     return `<tr style="background:#F1F5F9"><td colspan="4" style="font-weight:800;color:#0F172A;padding:10px 8px">${MONTHS[(m-1)%12]||''} ${y} <span style="float:right;color:#15803D">${fmt(sub)}</span></td></tr>`+
-      g.map((x,i)=>`<tr>
-        <td style="font-weight:800;color:#64748B">${i+1}</td>
-        <td>${x._bs.str||x.dateBS||''}</td>
-        <td style="font-weight:800;color:#15803D">${fmt(x.amount)}</td>
-        <td>${x.method||'Cash'}${x.note?' · '+x.note:''}</td>
-      </tr>`).join('');
+      g.map((x,i)=>`<tr><td colspan="4" style="padding:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #EEF2F7"><div style="min-width:0;flex:1"><div style="font-size:12px;color:#64748B;font-weight:700">${i+1}. ${x._bs.str||x.dateBS||''}</div><div style="margin-top:4px;display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap"><span style="font-size:11px;font-weight:800;color:#334155;background:#F1F5F9;border-radius:8px;padding:2px 8px;white-space:nowrap">${x.method||'नगद'}</span><span style="font-size:12px;color:#475569;line-height:1.4">${x.note||x.description||''}</span></div></div><div style="font-size:17px;font-weight:900;color:#15803D;white-space:nowrap">${fmt(x.amount)}</div></div></td></tr>`).join('');
   }).join('');
   c.innerHTML=`
     <div class="pageTitle"><span>🐷</span>मेरो बचत</div>
@@ -2950,7 +2945,7 @@ async function renderMySavings(){
       <div class="statCard"><div class="sIcon">📋</div><div class="sVal">${savs.length}</div><div class="sLabel">जम्मा रेकर्ड</div></div>
     </div>
     <div class="card"><div class="tableWrap"><table>
-      <thead><tr><th>क्र.</th><th>मिति (BS)</th><th>रकम</th><th>विवरण</th></tr></thead>
+      
       <tbody>${savs.length===0?`<tr><td colspan="4" class="empty">कुनै बचत रेकर्ड छैन</td></tr>`:rows}</tbody>
     </table></div></div>`;
 }
