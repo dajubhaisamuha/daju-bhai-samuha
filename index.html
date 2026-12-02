@@ -573,9 +573,22 @@ b,strong,h1,h2,h3,.pageTitle,.sVal,.cnt{font-weight:800}
 .pageTitle{display:flex;align-items:center;gap:10px;margin:6px 0 14px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.55);backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 26px rgba(15,23,42,.07);font-size:24px!important;font-weight:900!important;color:#0F172A}
 /* chat: floating chat button must not cover the Send button */
 body.in-chat [style*="bottom:80px"]{display:none!important}
+
+/* ══ SPLASH (animated text, like ANUGRAHA) ══ */
+.sdot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35);display:block;animation:sdotp 1.4s infinite}
+.sdot:nth-child(2){animation-delay:.2s}.sdot:nth-child(3){animation-delay:.4s}
+@keyframes sdotp{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
+#dbsSplashText::after{content:"|";margin-left:4px;color:#FDBA74;animation:sblink .8s steps(2) infinite}
+@keyframes sblink{0%,100%{opacity:1}50%{opacity:0}}
 </style>
 </head>
 <body>
+<div id="dbsSplash" style="position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#1C1917 0%,#292524 45%,#431407 100%);transition:opacity .45s ease">
+  <div id="dbsSplashText" style="font-size:40px;font-weight:900;letter-spacing:1px;background:linear-gradient(90deg,#FDBA74,#F97316 45%,#60A5FA);-webkit-background-clip:text;background-clip:text;color:transparent;min-height:52px;text-align:center;padding:0 16px"></div>
+  <div id="dbsSplashSub" style="margin-top:10px;font-size:14px;letter-spacing:3px;color:rgba(255,255,255,.55);opacity:0;transition:opacity .8s ease">बचत · ऋण · पारदर्शिता</div>
+  <div style="display:flex;gap:6px;margin-top:34px"><i class="sdot"></i><i class="sdot"></i><i class="sdot"></i></div>
+</div>
+
 
 <!-- LOADING -->
 <div id="loading">
@@ -3673,5 +3686,22 @@ function renderBottomNav(){
 window.deletePayRequest=async function(id){if(!confirm('यो भुक्तानी अनुरोध हटाउने?'))return;try{await db.collection('payRequests').doc(id).delete();alert('हटाइयो ✓');}catch(e){alert('हटाउन सकिएन: '+e.message);}};
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+
+<script>
+(function(){
+  const word='दाजुभाइ समूह';
+  const t=document.getElementById('dbsSplashText'),sub=document.getElementById('dbsSplashSub'),sp=document.getElementById('dbsSplash');
+  if(!t||!sp)return;
+  let i=0;
+  function type(){
+    if(i<word.length){t.textContent+=word[i];i++;setTimeout(type,110);}
+    else{setTimeout(()=>{sub.style.opacity='1';},200);}
+  }
+  setTimeout(type,250);
+  function hide(){sp.style.opacity='0';setTimeout(()=>sp.remove(),500);}
+  setTimeout(hide,3200);
+  setTimeout(()=>{if(document.getElementById('dbsSplash'))hide();},6000);
+})();
+</script>
 </body>
 </html>
