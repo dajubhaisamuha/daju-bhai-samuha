@@ -1480,6 +1480,10 @@ async function renderMemberHome(){
   const loanPaid=loans.reduce((a,l)=>a+(Number(l.amount||0)-Number(l.remaining??l.amount??0)),0);
   const finesDue=fines.filter(f=>f.status==='pending').reduce((a,f)=>a+Number(f.amount||0),0);
   const pending=pr.docs.filter(d=>d.data().status==='pending').length;
+  const isInt=t=>/ब्याज|interest/i.test(((t.category||'')+' '+(t.kind||'')+' '+(t.type||'')));
+  const interestPaid=txs.reduce((a,t)=>a+(isInt(t)?Number(t.amount||0):0)+Number(t.interest||0),0)+loans.reduce((a,l)=>a+Number(l.interestPaid||0),0);
+  const finesPaid=fines.filter(f=>f.status&&f.status!=='pending').reduce((a,f)=>a+Number(f.amount||0),0);
+
   const dateStr=x=>{try{return NepaliDate.convert(new Date(x.date||Date.now())).str;}catch(e){return x.dateBS||'';}};
   const tile=(l,v,col)=>`<div style="background:rgba(255,255,255,.75);border:1px solid rgba(15,23,42,.06);border-radius:14px;padding:11px 12px"><div style="font-size:12px;color:#64748B;font-weight:700">${l}</div><div class="cnt" data-to="${v}" style="font-size:19px;font-weight:900;color:${col}">0</div></div>`;
   const btn=(icon,label,page)=>`<button onclick="navigate('${page}')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(6px)"><span style="font-size:20px">${icon}</span><span style="font-size:13px;font-weight:800;color:#0F172A">${label}</span></button>`;
@@ -1491,11 +1495,14 @@ async function renderMemberHome(){
         <div class="mhero-tile"><div class="mhero-tl">ऋण बाँकी</div><div class="cnt mhero-tv red" data-to="${loanRem}">0</div></div>
         <div class="mhero-tile"><div class="mhero-tl">ऋण तिरेको</div><div class="cnt mhero-tv blue" data-to="${loanPaid}">0</div></div>
         <div class="mhero-tile"><div class="mhero-tl">जरिवाना बाँकी</div><div class="cnt mhero-tv org" data-to="${finesDue}">0</div></div>
+        <div class="mhero-tile"><div class="mhero-tl">ब्याज तिरेको</div><div class="cnt mhero-tv org" data-to="${interestPaid}">0</div></div>
+        <div class="mhero-tile"><div class="mhero-tl">जरिवाना तिरेको</div><div class="cnt mhero-tv blue" data-to="${finesPaid}">0</div></div>
         <div class="mhero-tile"><div class="mhero-tl">Pay Request</div><div class="mhero-tv dk">${pending} बाँकी</div></div>
       </div>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:8px">${btn('🐷','बचत','mysavings')}${btn('🏦','ऋण','myloans')}${btn('📝','ऋण माग','loanrequest')}</div>
     <div style="display:flex;gap:8px;margin-bottom:14px">${btn('💸','भुक्तानी','payrequest')}${btn('📅','बैठक','meetings')}${btn('👤','प्रोफाइल','profile')}</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">${btn('📈','ब्याज तिरेको','myinterest')}${btn('⚠️','जरिवाना तिरेको','myfines')}</div>
     ${activeL.length?`<div style="font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 8px">मेरो ऋण र किस्ता</div>
       ${activeL.map(l=>{const rem=Number(l.remaining??l.amount??0),amt=Number(l.amount||0),rate=Number(l.rate||0),mInt=Math.round(rem*rate/100),emi=Number(l.emi||0),pct=amt?Math.min(100,Math.round((amt-rem)/amt*100)):0;return `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:12px;margin-bottom:10px">
         <div style="display:flex;justify-content:space-between"><div style="font-size:14px;font-weight:800;color:#0F172A">${l.loanType||l.type||'ऋण'}</div><div style="font-size:12px;color:#64748B">ब्याज ${rate}%</div></div>
@@ -1545,6 +1552,43 @@ function toggleBalHide(){
 function doLogoutDBS(){
   if(!confirm('लग आउट गर्ने?'))return;
   try{firebase.auth().signOut().then(()=>location.reload());}catch(e){location.reload();}
+}
+
+async function renderMyInterest(kind){
+  const c=document.getElementById('mainContent');if(!c||!currentUser)return;
+  const uid=currentUser.uid;
+  c.innerHTML='<div class="empty" style="padding:24px">लोड हुँदैछ...</div>';
+  const MONTHS=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुष','माघ','फागुन','चैत'];
+  const dev=t=>String(t||'').replace(/[०-९]/g,ch=>'०१२३४५६७८९'.indexOf(ch));
+  const bsOf=x=>{const raw=x.dateBS||'';const m=dev(raw).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(m)return{y:+m[1],m:+m[2],d:+m[3],str:raw};try{const bb=NepaliDate.convert(new Date(String(x.date||'').slice(0,10)+'T00:00:00'));return{y:bb.y??bb.year,m:bb.m??bb.month,d:bb.d??bb.day,str:bb.str||raw};}catch(e){return{y:0,m:0,d:0,str:raw};}};
+  let items=[];
+  if(kind==='interest'){
+    const tx=await db.collection('transactions').where('memberId','==',uid).get().catch(()=>({docs:[]}));
+    const isInt=t=>/ब्याज|interest/i.test((t.category||'')+' '+(t.kind||'')+' '+(t.type||''));
+    items=tx.docs.map(d=>({id:d.id,...d.data()})).filter(t=>isInt(t)||Number(t.interest||0)>0)
+      .map(t=>({date:t.date,dateBS:t.dateBS||t.bs_date||'',amt:Number(t.interest||t.amount||0),note:t.category||'ब्याज'}));
+  }else{
+    const fn=await db.collection('fines').where('memberId','==',uid).get().catch(()=>({docs:[]}));
+    items=fn.docs.map(d=>({id:d.id,...d.data()})).filter(f=>f.status&&f.status!=='pending')
+      .map(f=>({date:f.paidAt||f.date,dateBS:f.dateBS||f.bs_date||'',amt:Number(f.amount||0),note:f.reason||'जरिवाना'}));
+  }
+  items.forEach(x=>x._bs=bsOf(x));
+  items.sort((a,b)=>(a._bs.y-b._bs.y)||(a._bs.m-b._bs.m)||(a._bs.d-b._bs.d));
+  const groups={};items.forEach(x=>{const k=x._bs.y+'-'+String(x._bs.m).padStart(2,'0');(groups[k]=groups[k]||[]).push(x);});
+  const total=items.reduce((a,x)=>a+x.amt,0);
+  const col=kind==='interest'?'#1D4ED8':'#EA580C';
+  const rows=Object.keys(groups).sort().reverse().map(k=>{
+    const g=groups[k],m=g[0]._bs.m,y=g[0]._bs.y,sub=g.reduce((a,x)=>a+x.amt,0);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-top:10px;background:#F1F5F9;border-radius:12px;font-weight:800;color:#0F172A"><span>${MONTHS[(m-1)%12]||''} ${y}</span><span style="color:${col}">${fmt(sub)}</span></div>`+
+      g.map((x,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #EEF2F7"><span style="font-size:15px">${i+1}. ${x._bs.str||x.dateBS||''} · ${x.note}</span><b style="color:${col};font-size:16px">${fmt(x.amt)}</b></div>`).join('');
+  }).join('');
+  const title=kind==='interest'?'ब्याज तिरेको':'जरिवाना तिरेको';
+  c.innerHTML=`<div class="pageTitle"><span>${kind==='interest'?'📈':'⚠️'}</span>${title}</div>
+    <div style="background:#fff;border-radius:18px;border:1px solid #E2E8F0;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px rgba(15,23,42,.05)">
+      <div style="font-size:14px;color:#64748B;font-weight:800">जम्मा ${title}</div>
+      <div style="font-size:28px;font-weight:900;color:${col}">${fmt(total)}</div>
+    </div>
+    <div style="background:#fff;border-radius:18px;border:1px solid #E2E8F0;padding:6px 12px 12px">${rows||'<div style="padding:24px;text-align:center;color:#94A3B8">कुनै रेकर्ड छैन</div>'}</div>`;
 }
 
 async function renderDashboard(){
@@ -3676,7 +3720,7 @@ function renderBottomNav(){
     if(loggedIn)ensureTopLogout();
     n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
-  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);return r;};}
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
   window.addEventListener('resize',renderBottomNav);
   if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
   setTimeout(renderBottomNav,800);
