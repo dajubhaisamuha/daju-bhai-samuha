@@ -546,6 +546,17 @@ b,strong,h1,h2,h3,.pageTitle,.sVal,.cnt{font-weight:800}
   #mainContent{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;padding-bottom:calc(66px + 24px)!important;width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box}
   #dbsBottomNav{height:66px!important}
 }
+
+/* ══ PHONE SHELL (same structure as the working ANUGRAHA layout) ══ */
+@media (max-width:768px){
+  html,body{height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
+  .app{display:flex!important;flex-direction:column!important;height:100vh!important;height:100dvh!important;width:100%!important;max-width:100%!important;margin:0!important;overflow:hidden!important}
+  .sidebar{display:none!important}
+  .main{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;min-height:0!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;overflow:hidden!important}
+  .topbar{flex:0 0 auto!important;position:relative!important;top:auto!important;width:100%!important;margin:0!important;border-radius:0 0 16px 16px!important;z-index:2!important}
+  #mainContent{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;width:100%!important;max-width:100%!important;margin:0!important;padding:12px 12px calc(66px + 24px)!important;box-sizing:border-box!important}
+  #dbsBottomNav{height:66px!important}
+}
 </style>
 </head>
 <body>
