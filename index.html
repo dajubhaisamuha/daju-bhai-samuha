@@ -565,6 +565,14 @@ b,strong,h1,h2,h3,.pageTitle,.sVal,.cnt{font-weight:800}
   #mainContent{width:100vw!important;padding-right:12px!important}
   .topbar{width:100vw!important}
 }
+
+/* ══ ROUND 9 ══ */
+/* remove the top bell and the language button */
+#notifBtn,#langBtn,#notifBtn + .notifDrop{display:none!important}
+/* glass heading box for tab titles (Notifications, Profile, etc.) */
+.pageTitle{display:flex;align-items:center;gap:10px;margin:6px 0 14px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.55);backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);border:1px solid rgba(255,255,255,.9);box-shadow:0 10px 26px rgba(15,23,42,.07);font-size:24px!important;font-weight:900!important;color:#0F172A}
+/* chat: floating chat button must not cover the Send button */
+body.in-chat [style*="bottom:80px"]{display:none!important}
 </style>
 </head>
 <body>
@@ -2852,7 +2860,7 @@ async function renderMySavings(){
   const groups={};
   savs.forEach(x=>{const k=x._bs.y+'-'+String(x._bs.m).padStart(2,'0');(groups[k]=groups[k]||[]).push(x);});
   const total=savs.reduce((a,s)=>a+Number(s.amount||0),0);
-  const rows=Object.keys(groups).sort().map(k=>{
+  const rows=Object.keys(groups).sort().reverse().map(k=>{
     const g=groups[k],m=g[0]._bs.m,y=g[0]._bs.y,sub=g.reduce((a,s)=>a+Number(s.amount||0),0);
     return `<tr style="background:#F1F5F9"><td colspan="4" style="font-weight:800;color:#0F172A;padding:10px 8px">${MONTHS[(m-1)%12]||''} ${y} <span style="float:right;color:#15803D">${fmt(sub)}</span></td></tr>`+
       g.map((x,i)=>`<tr>
@@ -3655,7 +3663,7 @@ function renderBottomNav(){
     if(loggedIn)ensureTopLogout();
     n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
-  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);return r;};}
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);return r;};}
   window.addEventListener('resize',renderBottomNav);
   if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
   setTimeout(renderBottomNav,800);
