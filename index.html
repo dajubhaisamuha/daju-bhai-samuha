@@ -580,6 +580,9 @@ body.in-chat [style*="bottom:80px"]{display:none!important}
 @keyframes sdotp{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}
 #dbsSplashText::after{content:"|";margin-left:4px;color:#FDBA74;animation:sblink .8s steps(2) infinite}
 @keyframes sblink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ══ GLASS HEADING (forced) ══ */
+.pageTitle{display:flex!important;align-items:center!important;gap:10px!important;margin:6px 0 14px!important;padding:14px 16px!important;border-radius:18px!important;background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 10px 26px rgba(15,23,42,.07)!important;backdrop-filter:blur(12px) saturate(160%)!important;-webkit-backdrop-filter:blur(12px) saturate(160%)!important;font-size:24px!important;font-weight:900!important;color:#0F172A!important}
 </style>
 </head>
 <body>
@@ -1502,7 +1505,7 @@ async function renderMemberHome(){
     </div>
     <div style="display:flex;gap:8px;margin-bottom:8px">${btn('🐷','बचत','mysavings')}${btn('🏦','ऋण','myloans')}${btn('📝','ऋण माग','loanrequest')}</div>
     <div style="display:flex;gap:8px;margin-bottom:14px">${btn('💸','भुक्तानी','payrequest')}${btn('📅','बैठक','meetings')}${btn('👤','प्रोफाइल','profile')}</div>
-    <div style="display:flex;gap:8px;margin-bottom:14px">${btn('📈','ब्याज तिरेको','myinterest')}${btn('⚠️','जरिवाना तिरेको','myfines')}</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px"><button onclick="renderMyInterest('interest')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">📈</span><span style="font-size:13px;font-weight:800;color:#0F172A">ब्याज तिरेको</span></button><button onclick="renderMyInterest('fines')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">⚠️</span><span style="font-size:13px;font-weight:800;color:#0F172A">जरिवाना तिरेको</span></button></div>
     ${activeL.length?`<div style="font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 8px">मेरो ऋण र किस्ता</div>
       ${activeL.map(l=>{const rem=Number(l.remaining??l.amount??0),amt=Number(l.amount||0),rate=Number(l.rate||0),mInt=Math.round(rem*rate/100),emi=Number(l.emi||0),pct=amt?Math.min(100,Math.round((amt-rem)/amt*100)):0;return `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:12px;margin-bottom:10px">
         <div style="display:flex;justify-content:space-between"><div style="font-size:14px;font-weight:800;color:#0F172A">${l.loanType||l.type||'ऋण'}</div><div style="font-size:12px;color:#64748B">ब्याज ${rate}%</div></div>
@@ -1589,6 +1592,19 @@ async function renderMyInterest(kind){
       <div style="font-size:28px;font-weight:900;color:${col}">${fmt(total)}</div>
     </div>
     <div style="background:#fff;border-radius:18px;border:1px solid #E2E8F0;padding:6px 12px 12px">${rows||'<div style="padding:24px;text-align:center;color:#94A3B8">कुनै रेकर्ड छैन</div>'}</div>`;
+}
+
+function hideRoundFabs(hide){
+  document.querySelectorAll('body *').forEach(el=>{
+    if(el.id==='dbsBottomNav'||el.closest('#dbsBottomNav'))return;
+    const cs=getComputedStyle(el);
+    if(cs.position!=='fixed')return;
+    const w=parseFloat(cs.width)||0,h=parseFloat(cs.height)||0,b=parseFloat(cs.bottom),r=parseFloat(cs.right);
+    if(w>0&&w<=70&&h>0&&h<=70&&b>=60&&b<=110&&r<=40){
+      if(hide){el.dataset.fabHidden='1';el.style.setProperty('display','none','important');}
+      else if(el.dataset.fabHidden==='1'){el.style.removeProperty('display');el.dataset.fabHidden='';}
+    }
+  });
 }
 
 async function renderDashboard(){
@@ -3720,7 +3736,7 @@ function renderBottomNav(){
     if(loggedIn)ensureTopLogout();
     n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
-  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
   window.addEventListener('resize',renderBottomNav);
   if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
   setTimeout(renderBottomNav,800);
