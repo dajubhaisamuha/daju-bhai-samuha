@@ -1607,6 +1607,68 @@ function hideRoundFabs(hide){
   });
 }
 
+window.batchRowHtml=function(mid,name){
+  const today=todayStr();
+  const opts=PAY_METHODS.map(x=>'<option>'+x+'</option>').join('');
+  return '<div class="bRow" data-m="'+mid+'" data-n="'+name.replace(/"/g,'')+'" style="display:grid;grid-template-columns:1.1fr 1fr .8fr 1fr auto;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #EEF2F7">'
+    +'<div style="font-weight:800;font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis">'+name+'</div>'
+    +'<input type="date" class="bD" value="'+today+'" style="font-size:12px;padding:6px"/>'
+    +'<input type="number" class="bA" placeholder="रकम" style="font-size:13px;padding:6px"/>'
+    +'<select class="bM" style="font-size:12px;padding:6px">'+opts+'</select>'
+    +'<button onclick="addBatchRow(\''+mid+'\')" title="थप्नुस्" style="border:0;background:#EFF6FF;color:#1D4ED8;border-radius:8px;padding:4px 9px;font-weight:800">＋</button></div>';
+};
+window.renderSavingBatch=async function(){
+  const c=document.getElementById('mainContent');
+  c.innerHTML='<div class="empty" style="padding:24px">लोड हुँदैछ...</div>';
+  const ms=(await db.collection('users').where('role','==','member').get()).docs.map(d=>({id:d.id,...d.data()}));
+  ms.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+  c.innerHTML='<div class="pageTitle"><span>📅</span>थोक बचत entry</div>'
+    +'<div style="font-size:12px;color:var(--text2);margin:0 0 10px;line-height:1.5">हरेक सदस्यको लागि मिति छुट्टै छान्नुस्। एउटै सदस्यले धेरै पटक तिरेको भए ＋ थिचेर थप्नुस्। रकम खाली भएको पङ्क्ति सेभ हुँदैन।</div>'
+    +'<div style="display:grid;grid-template-columns:1.1fr 1fr .8fr 1fr auto;gap:6px;font-size:11px;font-weight:800;color:var(--text2);padding-bottom:6px;border-bottom:2px solid #E2E8F0"><div>सदस्य</div><div>मिति</div><div>रकम</div><div>माध्यम</div><div></div></div>'
+    +'<div id="bList">'+ms.map(m=>batchRowHtml(m.id,m.name||'—')).join('')+'</div>'
+    +'<button onclick="saveBatchSavings()" style="width:100%;margin-top:14px;padding:13px;border:0;border-radius:14px;background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit">💾 सबै सेभ गर्नुस्</button>'
+    +'<button onclick="navigate(\'savings\')" style="width:100%;margin:8px 0 90px;padding:11px;border:1px solid #E2E8F0;border-radius:14px;background:#fff;font-weight:700;cursor:pointer;font-family:inherit">← बचत पेज</button>';
+};
+window.addBatchRow=function(mid){
+  const rows=[...document.querySelectorAll('#bList .bRow[data-m="'+mid+'"]')];
+  if(!rows.length)return;
+  const last=rows[rows.length-1];
+  last.insertAdjacentHTML('afterend',batchRowHtml(mid,last.dataset.n||''));
+};
+window.saveBatchSavings=async function(){
+  const rows=[...document.querySelectorAll('#bList .bRow')];
+  const items=[];
+  rows.forEach(r=>{
+    const amt=Number(r.querySelector('.bA').value||0);
+    const date=r.querySelector('.bD').value;
+    if(amt>0&&date){items.push({memberId:r.dataset.m,memberName:r.dataset.n||'',amount:amt,method:r.querySelector('.bM').value,date:date});}
+  });
+  if(!items.length){toast('कुनै रकम भरिएको छैन','error');return;}
+  const batch=db.batch();
+  items.forEach(it=>{
+    const ref=db.collection('savings').doc();
+    let dateBS='';
+    try{dateBS=NepaliDate.convert(new Date(it.date+'T00:00:00')).str;}catch(e){}
+    batch.set(ref,{memberId:it.memberId,memberName:it.memberName,amount:it.amount,method:it.method,date:it.date,dateBS:dateBS,note:'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  });
+  await batch.commit();
+  toast(items.length+' वटा बचत सेभ भयो ✓');
+  navigate('savings');
+};
+window.editSaving=async function(id){
+  const snap=await db.collection('savings').doc(id).get();
+  if(!snap.exists){toast('भेटिएन','error');return;}
+  const d=snap.data();
+  const amt=prompt('रकम (Rs.)',d.amount);if(amt===null)return;
+  const date=prompt('मिति (YYYY-MM-DD)',d.date||todayStr());if(date===null)return;
+  const method=prompt('माध्यम (Cash / eSewa / Khalti / Bank Transfer)',d.method||'Cash');if(method===null)return;
+  const note=prompt('विवरण',d.note||'');if(note===null)return;
+  let dateBS=d.dateBS||'';
+  try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
+  await db.collection('savings').doc(id).update({amount:Number(amt)||d.amount,date:date,dateBS:dateBS,method:method||d.method,note:note});
+  toast('सच्याइयो ✓');navigate('savings');
+};
+
 async function renderDashboard(){
   const c=document.getElementById('mainContent');
   const isAdmin=currentUserData?.role==='admin';
@@ -2229,6 +2291,7 @@ async function renderSavings(){
     const total=savs.reduce((a,s)=>a+s.amount,0);
     c.innerHTML=`
       <div class="pageTitle"><span>🐷</span>Savings</div>
+ <button onclick="renderSavingBatch()" style="margin:0 0 12px;padding:10px 14px;border:0;border-radius:12px;background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">📅 थोक entry (महिनावार)</button>
       <div class="statsGrid" style="grid-template-columns:repeat(2,1fr);max-width:320px">
         <div class="statCard"><div class="sIcon">🐷</div><div class="sVal" style="color:#34d399">${fmt(total)}</div><div class="sLabel">कुल बचत</div></div>
         <div class="statCard"><div class="sIcon">👥</div><div class="sVal">${[...new Set(savs.map(s=>s.memberId))].length}</div><div class="sLabel">Members</div></div>
@@ -2254,7 +2317,7 @@ async function renderSavings(){
               <td>${s.method||'Cash'}</td>
               <td>${s.dateBS||NepaliDate.convert(new Date(s.date||Date.now())).str}</td>
               <td>${s.note||'—'}</td>
-              <td><button class="btnDanger" style="padding:4px 8px" onclick="delSaving('${s.id}')">🗑</button></td>
+              <td><button onclick="editSaving('${s.id}')" style="padding:4px 8px;border:0;background:#EFF6FF;color:#1D4ED8;border-radius:8px;cursor:pointer">✏️</button> <button class="btnDanger" style="padding:4px 8px" onclick="delSaving('${s.id}')">🗑</button></td>
             </tr>`).join('')}
           </tbody>
         </table></div>
