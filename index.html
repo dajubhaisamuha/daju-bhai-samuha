@@ -1491,18 +1491,7 @@ async function renderMemberHome(){
   const tile=(l,v,col)=>`<div style="background:rgba(255,255,255,.75);border:1px solid rgba(15,23,42,.06);border-radius:14px;padding:11px 12px"><div style="font-size:12px;color:#64748B;font-weight:700">${l}</div><div class="cnt" data-to="${v}" style="font-size:19px;font-weight:900;color:${col}">0</div></div>`;
   const btn=(icon,label,page)=>`<button onclick="navigate('${page}')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(6px)"><span style="font-size:20px">${icon}</span><span style="font-size:13px;font-weight:800;color:#0F172A">${label}</span></button>`;
   c.innerHTML=`
-        <div class="mhero">
-      <div class="mhero-top"><div class="mhero-lbl">🐷 मेरो बचत</div><button onclick="toggleBalHide()" id="balEye" class="mhero-eye">👁</button></div>
-      <div id="savAmt" data-hid="0" class="mhero-amt"><span class="cnt" data-to="${totalSav}">0</span></div>
-      <div class="mhero-grid">
-        <div class="mhero-tile"><div class="mhero-tl">ऋण बाँकी</div><div class="cnt mhero-tv red" data-to="${loanRem}">0</div></div>
-        <div class="mhero-tile"><div class="mhero-tl">ऋण तिरेको</div><div class="cnt mhero-tv blue" data-to="${loanPaid}">0</div></div>
-        <div class="mhero-tile"><div class="mhero-tl">जरिवाना बाँकी</div><div class="cnt mhero-tv org" data-to="${finesDue}">0</div></div>
-        <div class="mhero-tile"><div class="mhero-tl">ब्याज तिरेको</div><div class="cnt mhero-tv org" data-to="${interestPaid}">0</div></div>
-        <div class="mhero-tile"><div class="mhero-tl">जरिवाना तिरेको</div><div class="cnt mhero-tv blue" data-to="${finesPaid}">0</div></div>
-        <div class="mhero-tile"><div class="mhero-tl">Pay Request</div><div class="mhero-tv dk">${pending} बाँकी</div></div>
-      </div>
-    </div>
+        ${memberHeroHTML(totalSav,loanRem,interestPaid,finesDue,pending)}
     <div style="display:flex;gap:8px;margin-bottom:8px">${btn('🐷','बचत','mysavings')}${btn('🏦','ऋण','myloans')}${btn('📝','ऋण माग','loanrequest')}</div>
     <div style="display:flex;gap:8px;margin-bottom:14px">${btn('💸','भुक्तानी','payrequest')}${btn('📅','बैठक','meetings')}${btn('👤','प्रोफाइल','profile')}</div>
     <div style="display:flex;gap:8px;margin-bottom:14px"><button onclick="renderMyInterest('interest')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">📈</span><span style="font-size:13px;font-weight:800;color:#0F172A">ब्याज तिरेको</span></button><button onclick="renderMyInterest('fines')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">⚠️</span><span style="font-size:13px;font-weight:800;color:#0F172A">जरिवाना तिरेको</span></button></div>
@@ -1667,6 +1656,47 @@ window.editSaving=async function(id){
   try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
   await db.collection('savings').doc(id).update({amount:Number(amt)||d.amount,date:date,dateBS:dateBS,method:method||d.method,note:note});
   toast('सच्याइयो ✓');navigate('savings');
+};
+
+window.adminHeroInject=async function(){
+  const c=document.getElementById('mainContent');if(!c||c.querySelector('#admHero'))return;
+  const [sv,ln,tx,fn]=await Promise.all([
+    db.collection('savings').get().catch(()=>({docs:[]})),
+    db.collection('loans').get().catch(()=>({docs:[]})),
+    db.collection('transactions').get().catch(()=>({docs:[]})),
+    db.collection('fines').get().catch(()=>({docs:[]}))]);
+  const savs=sv.docs.map(d=>d.data());
+  const loans=ln.docs.map(d=>d.data());
+  const txs=tx.docs.map(d=>d.data());
+  const fines=fn.docs.map(d=>d.data());
+  const totalSav=savs.reduce((a,x)=>a+Number(x.amount||0),0);
+  const loanOut=loans.filter(l=>l.status!=='paid').reduce((a,l)=>a+Number(l.remaining??l.amount??0),0);
+  const isInt=t=>/ब्याज|interest/i.test((t.category||'')+' '+(t.kind||'')+' '+(t.type||''));
+  const interest=txs.reduce((a,t)=>a+(isInt(t)?Number(t.amount||0):0)+Number(t.interest||0),0);
+  const finesPaid=fines.filter(f=>f.status&&f.status!=='pending').reduce((a,f)=>a+Number(f.amount||0),0);
+  const finesDue=fines.filter(f=>!f.status||f.status==='pending').reduce((a,f)=>a+Number(f.amount||0),0);
+  const earn=interest+finesPaid;
+  const item=(lbl,val,col)=>'<div style="min-width:0"><div style="font-size:11px;color:#64748B;font-weight:700">'+lbl+'</div><div style="font-size:14px;font-weight:800;color:'+col+';white-space:nowrap">'+fmt(val)+'</div></div>';
+  const hero='<div id="admHero" style="position:relative;overflow:hidden;border-radius:24px;padding:18px 18px 14px;margin:0 0 14px;background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.45));border:1px solid rgba(255,255,255,.9);box-shadow:0 16px 36px rgba(37,99,235,.10);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)">'
+    +'<div style="font-size:12px;font-weight:800;color:#1D4ED8;letter-spacing:.4px">कुल बचत</div>'
+    +'<div style="font-size:32px;font-weight:900;color:#15803D;margin:2px 0 12px;letter-spacing:-.4px">'+fmt(totalSav)+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding-top:12px;border-top:1px solid rgba(15,23,42,.08)">'
+    +item('ऋण बाँकी',loanOut,'#B91C1C')+item('आय (ब्याज + जरिवाना)',earn,'#1D4ED8')
+    +item('ब्याज आम्दानी',interest,'#1D4ED8')+item('जरिवाना बाँकी',finesDue,'#EA580C')
+    +'</div></div>';
+  const t=[...c.querySelectorAll('.pageTitle')].find(el=>/Dashboard/i.test(el.textContent||''));
+  if(t)t.remove();
+  c.insertAdjacentHTML('afterbegin',hero);
+};
+window.memberHeroHTML=function(totalSav,loanRem,interestPaid,finesDue,pending){
+  const it=(lbl,v,col)=>'<div style="min-width:0"><div style="font-size:11px;color:#64748B;font-weight:700">'+lbl+'</div><div class="cnt" data-to="'+v+'" style="font-size:14px;font-weight:800;color:'+col+';white-space:nowrap">0</div></div>';
+  return '<div class="mhero" style="border-radius:24px;padding:18px 18px 14px">'
+    +'<div class="mhero-top"><div class="mhero-lbl">मेरो ब्यालेन्स (बचत)</div><button onclick="toggleBalHide()" id="balEye" class="mhero-eye">👁</button></div>'
+    +'<div id="savAmt" data-hid="0" class="mhero-amt" style="font-size:32px"><span class="cnt" data-to="'+totalSav+'">0</span></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding-top:12px;border-top:1px solid rgba(15,23,42,.08);position:relative;z-index:1">'
+    +it('ऋण बाँकी',loanRem,'#B91C1C')+it('ब्याज तिरेको',interestPaid,'#1D4ED8')+it('जरिवाना बाँकी',finesDue,'#EA580C')
+    +'<div style="min-width:0"><div style="font-size:11px;color:#64748B;font-weight:700">Pay Request</div><div style="font-size:14px;font-weight:800;color:#0F172A">'+pending+' बाँकी</div></div>'
+    +'</div></div>';
 };
 
 async function renderDashboard(){
@@ -3775,7 +3805,7 @@ function renderBottomNav(){
     if(loggedIn)ensureTopLogout();
     n.innerHTML=(isAdm()?ADM_TABS:TABS).map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
-  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())addAdminLogout();},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())addAdminLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())setTimeout(()=>{window.adminHeroInject&&window.adminHeroInject();},900);},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
   window.addEventListener('resize',renderBottomNav);
   if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
   setTimeout(renderBottomNav,800);
