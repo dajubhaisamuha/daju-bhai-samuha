@@ -3686,6 +3686,8 @@ window.showPayBox=showPayBox;
 <script>
 (function(){
   const TABS=[['dashboard','🏠','होम'],['myloans','🏦','ऋण'],['myfees','🧾','कारोबार'],['notifications','🔔','सूचना'],['profile','👤','प्रोफाइल']];
+  const ADM_TABS=[['dashboard','🏠','ड्यासबोर्ड'],['members','👥','सदस्य'],['transactions','💳','कारोबार'],['loans','🏦','ऋण'],['notifications','🔔','सूचना']];
+  const isAdm=()=>!!(typeof currentUserData!=='undefined'&&currentUserData&&currentUserData.role==='admin');
   function ensureTopLogout(){
   const old=document.getElementById('topLogout');if(old)old.remove();
   const bar=document.querySelector('.topbar');
@@ -3706,7 +3708,7 @@ function renderBottomNav(){
     const loggedIn=(typeof currentUser!=='undefined')&&!!currentUser;
     n.style.display=(window.innerWidth<=768&&loggedIn)?'flex':'none';
     if(loggedIn)ensureTopLogout();
-    n.innerHTML=TABS.map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
+    n.innerHTML=(isAdm()?ADM_TABS:TABS).map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
   if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
   window.addEventListener('resize',renderBottomNav);
