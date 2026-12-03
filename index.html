@@ -1193,7 +1193,7 @@ const adminLinks=[
   {id:'meetings',icon:'📅',label:'बैठक'},
   {id:'reports',icon:'📈',label:'Reports'},
   {id:'notifications',icon:'🔔',label:'सूचना',badge:'notifSideBadge'},
-  {id:'loginlogs',icon:'🕐',label:'Login Logs'},
+  
   {id:'settings',icon:'⚙️',label:'सेटिङ'},
 ];
 const memberLinks=[
@@ -3507,29 +3507,6 @@ function renderSettings(){
   const hasPin=!!localStorage.getItem('appPin');
   const isAdmin=currentUserData?.role==='admin';
   c.innerHTML=`<div class="pageTitle"><span>⚙️</span>Settings</div>
-    <div class="card" style="padding:16px;margin-bottom:12px">
-      <div style="font-weight:800;color:var(--gold);margin-bottom:10px">🎨 Theme</div>
-      <div style="display:flex;gap:8px">
-        <button class="pill${!isDark?' active':''}" onclick="if(isDark)toggleDark()">☀️ Light</button>
-        <button class="pill${isDark?' active':''}" onclick="if(!isDark)toggleDark()">🌙 Dark</button>
-      </div>
-    </div>
-    <div class="card" style="padding:16px;margin-bottom:12px">
-      <div style="font-weight:800;color:var(--gold);margin-bottom:10px">🌐 Language</div>
-      <div style="display:flex;gap:8px">
-        <button class="pill${!isNepali?' active':''}" onclick="if(isNepali)toggleLang()">English</button>
-        <button class="pill${isNepali?' active':''}" onclick="if(!isNepali)toggleLang()">नेपाली</button>
-      </div>
-    </div>
-    <div class="card" style="padding:16px;margin-bottom:12px">
-      <div style="font-weight:800;color:var(--gold);margin-bottom:8px">🔐 PIN Lock</div>
-      <span class="tag ${hasPin?'active':'inactive'}" style="display:inline-block;margin-bottom:10px">${hasPin?'✅ Active':'❌ Set garnus'}</span>
-      <div class="field"><label>PIN (4 digits)</label><input type="password" id="piSet" maxlength="4" placeholder="1234" inputmode="numeric" style="max-width:150px"/></div>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btnSm" onclick="const p=document.getElementById('piSet').value;if(p.length!==4||isNaN(p)){toast('4 digit!','error');return;}localStorage.setItem('appPin',p);toast('PIN save भयो!');renderSettings()">Save</button>
-        ${hasPin?`<button class="btnDanger" onclick="localStorage.removeItem('appPin');toast('PIN हटाइयो!');renderSettings()">Remove</button>`:''}
-      </div>
-    </div>
     <div class="card" style="padding:16px;margin-bottom:12px">
       <div style="font-weight:800;color:var(--gold);margin-bottom:10px">🔑 Password बदल्नुहोस्</div>
       <div class="formGrid" style="padding:0">
