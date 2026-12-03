@@ -3023,7 +3023,7 @@ async function renderProfile(){
           </div>
         </div>
         <div style="min-width:140px;background:var(--card2);border-radius:14px;padding:14px 16px;border:1px solid var(--border)">
-          ${gaugeHTML(score,sc,sLabel)}
+          <div style="flex-basis:100%;display:flex;justify-content:center">${gaugeHTML(score,sc,sLabel)}</div>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;border-top:1px solid var(--border);padding-top:16px">
@@ -3240,7 +3240,7 @@ async function renderMemberProfile(){
     c.innerHTML=`
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
         <button class="btnGhost" onclick="navigate('members')" style="padding:7px 12px;font-size:12px">← Back</button>
-        <div class="pageTitle" style="margin:0;border:none;padding:0;flex:1"><span>👤</span>${m.name||'—'}</div>
+        <div class="pageTitle" style="margin:0;border:none;padding:0;flex:1;background:none!important;box-shadow:none!important;backdrop-filter:none!important;font-size:18px!important;min-width:0;word-break:break-word;line-height:1.25"><span>👤</span>${m.name||'—'}</div>
         <button class="btnSm" onclick="editMemberModal('${mId}')" style="font-size:11px;padding:7px 12px">✏️ Edit</button>
         <button class="pill" onclick="qrEntry('${mId}','${(m.name||'').replace(/'/g,'')}')">📷 Quick Entry</button>
       </div>
@@ -3257,7 +3257,7 @@ async function renderMemberProfile(){
             </div>
           </div>
           <div style="background:var(--card2);border-radius:14px;padding:12px;border:1px solid var(--border)">
-            ${gaugeHTML(score,sc,sLabel)}
+            <div style="flex-basis:100%;display:flex;justify-content:center">${gaugeHTML(score,sc,sLabel)}</div>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px;border-top:1px solid var(--border);padding-top:10px;font-size:12px">
