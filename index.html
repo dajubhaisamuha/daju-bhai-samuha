@@ -3952,7 +3952,7 @@ window.deletePayRequest=async function(id){if(!confirm('यो भुक्त�
       if(off>=0&&off<len){
         const mi=i+1+ (i>=0?0:0);
         const bsM=((i+3)%12);
-        const monthNo=(i+3)%12+1;
+        const monthNo=i+1;
         const day=off+1;
         return {y:2083,year:2083,m:monthNo,month:monthNo,d:day,day:day,str:ND(2083)+' '+NM[monthNo-1]+' '+ND(day)};
       }
