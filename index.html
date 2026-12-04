@@ -1549,7 +1549,7 @@ function doLogoutDBS(){
 
 async function renderMyInterest(kind){
   const c=document.getElementById('mainContent');if(!c||!currentUser)return;
-  const uid=currentUser.uid;
+  const uid=window._viewUid||currentUser.uid;
   c.innerHTML='<div class="empty" style="padding:24px">लोड हुँदैछ...</div>';
   const MONTHS=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुष','माघ','फागुन','चैत'];
   const dev=t=>String(t||'').replace(/[०-९]/g,ch=>'०१२३४५६७८९'.indexOf(ch));
@@ -1703,7 +1703,7 @@ window.memberHeroHTML=function(totalSav,loanRem,interestPaid,finesDue,pending){
 window.renderStatement=async function(){
   const c=document.getElementById('mainContent');if(!c||!currentUser)return;
   c.innerHTML='<div class="empty" style="padding:24px">लोड हुँदैछ...</div>';
-  const uid=currentUser.uid;
+  const uid=window._viewUid||currentUser.uid;
   const q=col=>db.collection(col).where('memberId','==',uid).get().catch(()=>({docs:[]}));
   const [sv,tx,fn]=await Promise.all([q('savings'),q('transactions'),q('fines')]);
   const dev=t=>String(t||'').replace(/[०-९]/g,ch=>'०१२३४५६७८९'.indexOf(ch));
@@ -1795,6 +1795,8 @@ window.editPayment=async function(loanId,payId,name){
   viewLoanHistory(loanId,name);
 };
 
+window.openMemberStmt=function(id){window._viewUid=id;renderStatement();};
+window.openMemberInt=function(id,kind){window._viewUid=id;renderMyInterest(kind);};
 async function renderDashboard(){
   const c=document.getElementById('mainContent');
   const isAdmin=currentUserData?.role==='admin';
@@ -3433,7 +3435,7 @@ async function renderMemberProfile(){
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap">
         <button class="btnGhost" onclick="navigate('members')" style="padding:8px 14px;font-size:13px">← Back</button>
         <div style="display:flex;gap:6px">
-          <button class="btnSm" onclick="editMemberModal('${mId}')" style="font-size:12px;padding:8px 12px">✏️ Edit</button>
+          <button onclick="openMemberStmt('${mId}')" style="font-size:12px;padding:8px 10px;border:0;border-radius:10px;background:#EFF6FF;color:#1D4ED8;cursor:pointer;font-weight:800">📄 Statement</button> <button onclick="openMemberInt('${mId}','interest')" style="font-size:12px;padding:8px 10px;border:0;border-radius:10px;background:#ECFDF5;color:#15803D;cursor:pointer;font-weight:800">📈 ब्याज</button> <button class="btnSm" onclick="editMemberModal('${mId}')" style="font-size:12px;padding:8px 12px">✏️ Edit</button>
           <button class="pill" onclick="qrEntry('${mId}','${(m.name||'').replace(/'/g,'')}')" style="font-size:12px;padding:8px 12px">📷 Quick Entry</button>
         </div>
       </div>
@@ -3904,7 +3906,7 @@ function renderBottomNav(){
     if(loggedIn)ensureTopLogout();
     n.innerHTML=(isAdm()?ADM_TABS:TABS).map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
-  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())addAdminLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())setTimeout(()=>{window.adminHeroInject&&window.adminHeroInject();},900);
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){window._viewUid=null;const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())addAdminLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())setTimeout(()=>{window.adminHeroInject&&window.adminHeroInject();},900);
   if(typeof currentPage!=='undefined'&&currentPage==='settings'&&isAdm())setTimeout(()=>{window.addBalanceEditor&&window.addBalanceEditor();},800);},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
   window.addEventListener('resize',renderBottomNav);
   if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
