@@ -1773,7 +1773,7 @@ window.delPayment=async function(loanId,payId,name){
   await ps.delete();
   toast('किस्ता मेटियो ✓');
   document.querySelectorAll('.modalOverlay').forEach(m=>m.remove());
-  viewLoanHistory(loanId,name);
+  (window._sM?refreshMemRec():viewLoanHistory(loanId,name));
 };
 window.editPayment=async function(loanId,payId,name){
   if(!isAdm()){toast('अधिकार छैन','error');return;}
@@ -1792,7 +1792,7 @@ window.editPayment=async function(loanId,payId,name){
   await ps.update({amount:amt,interest:intr,principal:princ,date:date,dateBS:dateBS,method:method,remaining:rem});
   toast('किस्ता सच्याइयो ✓');
   document.querySelectorAll('.modalOverlay').forEach(m=>m.remove());
-  viewLoanHistory(loanId,name);
+  (window._sM?refreshMemRec():viewLoanHistory(loanId,name));
 };
 
 window.openMemberStmt=function(id){window._viewUid=id;renderStatement();};
@@ -1830,6 +1830,7 @@ window.addMemberRecords=async function(){
   const noteVal=(ud&&ud.exists&&ud.data().adminNote)||'';
   const noteHtml='<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:16px;padding:12px;margin-bottom:12px"><div style="font-size:15px;font-weight:900;color:#92400E;margin-bottom:6px">📝 Admin नोट (सदस्यले देख्दैनन्)</div><textarea id="admNote" rows="3" style="width:100%;border:1px solid #FDE68A;border-radius:10px;padding:8px;font-size:14px;font-family:inherit;background:#fff">'+noteVal.replace(/</g,'&lt;')+'</textarea><button onclick="saveAdminNote(\''+mId+'\')" style="margin-top:8px;border:0;border-radius:10px;padding:8px 14px;font-weight:800;background:#D97706;color:#fff;cursor:pointer">💾 नोट सेभ</button></div>';
   c.insertAdjacentHTML('beforeend',noteHtml+html);
+  await window.addMemSummary(mId,S,TI,L,ud);
   window._memName=mName;
 };
 window.saveAdminNote=async function(mId){
@@ -1896,6 +1897,33 @@ window.addFineAdmin=async function(){
   let dateBS='';try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
   await db.collection('fines').add({memberId:mId,memberName:window._memName||'',amount:amt,reason:reason,date:date,dateBS:dateBS,status:'pending',by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
   toast('जरिवाना थपियो ✓');refreshMemRec();
+};
+
+window.addMemSummary=async function(mId,S,TI,L,ud){
+  const rec=document.getElementById('memRec');if(!rec)return;
+  const pays=await Promise.all(L.map(l=>db.collection('loans').doc(l.id).collection('payments').get().catch(()=>({docs:[]})).then(sn=>({loan:l,docs:sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))}))));
+  const totSav=S.reduce((a,x)=>a+Number(x.amount||0),0);
+  const totInt=TI.reduce((a,x)=>a+Number(x.amount||0),0);
+  const prin=pays.reduce((a,g)=>a+g.docs.reduce((b,p)=>b+Number(p.principal||0),0),0);
+  const remain=L.filter(l=>l.status!=='paid').reduce((a,l)=>a+Number(l.remaining??l.amount??0),0);
+  const status=(ud&&ud.exists&&ud.data().status)||'active';
+  const nm=(window._memName||'').replace(/'/g,'');
+  const card=(t,v,col)=>'<div style="background:#F8FAFC;border-radius:14px;padding:10px"><div style="font-size:11px;color:#64748B;font-weight:700">'+t+'</div><div style="font-size:16px;font-weight:900;color:'+col+'">'+v+'</div></div>';
+  const repLines=pays.map(g=>g.docs.length?'<div style="margin-top:10px;font-size:13px;font-weight:800">🏦 '+(g.loan.loanType||'ऋण')+' — किस्ता</div>'+g.docs.map(p=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #EEF2F7"><div style="min-width:0"><div style="font-size:12px;color:#64748B">'+(p.dateBS||p.date||'—')+'</div><div style="font-size:13px">सावाँ '+fmt(p.principal||0)+' · ब्याज '+fmt(p.interest||0)+' · बाँकी '+fmt(p.remaining||0)+'</div></div><div style="text-align:right;white-space:nowrap"><b style="color:#15803D">'+fmt(p.amount)+'</b><div style="margin-top:3px"><button onclick="editPayment(\''+g.loan.id+'\',\''+p.id+'\',\''+nm+'\')" style="border:0;background:#EFF6FF;color:#1D4ED8;border-radius:7px;padding:3px 7px;cursor:pointer">✏️</button> <button onclick="delPayment(\''+g.loan.id+'\',\''+p.id+'\',\''+nm+'\')" style="border:0;background:#FEF2F2;color:#B91C1C;border-radius:7px;padding:3px 7px;cursor:pointer">🗑</button></div></div></div>').join(''):'').join('');
+  const html='<div id="memSum" style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:12px;margin-bottom:12px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:6px"><div style="font-size:15px;font-weight:900">📊 सारांश</div>'
+    +'<button onclick="toggleMemberStatus(\''+mId+'\',\''+status+'\')" style="border:0;border-radius:20px;padding:6px 12px;font-weight:800;cursor:pointer;background:'+(status==='active'?'#DCFCE7;color:#15803D':'#FEE2E2;color:#B91C1C')+'">'+(status==='active'?'● सक्रिय':'● निष्क्रिय')+' (बदल्नुस्)</button></div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+card('कुल बचत',fmt(totSav),'#15803D')+card('ब्याज तिरेको',fmt(totInt),'#1D4ED8')+card('ऋण तिरेको (सावाँ)',fmt(prin),'#1D4ED8')+card('ऋण बाँकी',fmt(remain),'#B91C1C')+'</div>'
+    +(repLines?'<div style="font-size:14px;font-weight:900;margin-top:12px">किस्ता (Repayment) रेकर्ड</div>'+repLines:'')
+    +'</div>';
+  rec.insertAdjacentHTML('afterbegin',html);
+};
+window.toggleMemberStatus=async function(mId,cur){
+  if(!isAdm())return;
+  const next=cur==='active'?'inactive':'active';
+  await db.collection('users').doc(mId).set({status:next},{merge:true});
+  toast(next==='active'?'सक्रिय गरियो ✓':'निष्क्रिय गरियो ✓');
+  refreshMemRec();
 };
 
 async function renderDashboard(){
@@ -3537,7 +3565,6 @@ async function renderMemberProfile(){
         <button class="btnGhost" onclick="navigate('members')" style="padding:8px 14px;font-size:13px">← Back</button>
         <div style="display:flex;gap:6px">
           <button onclick="openMemberStmt('${mId}')" style="font-size:12px;padding:8px 10px;border:0;border-radius:10px;background:#EFF6FF;color:#1D4ED8;cursor:pointer;font-weight:800">📄 Statement</button> <button onclick="openMemberInt('${mId}','interest')" style="font-size:12px;padding:8px 10px;border:0;border-radius:10px;background:#ECFDF5;color:#15803D;cursor:pointer;font-weight:800">📈 ब्याज</button> <button class="btnSm" onclick="editMemberModal('${mId}')" style="font-size:12px;padding:8px 12px">✏️ Edit</button>
-          <button class="pill" onclick="qrEntry('${mId}','${(m.name||'').replace(/'/g,'')}')" style="font-size:12px;padding:8px 12px">📷 Quick Entry</button>
         </div>
       </div>
       <div class="card" style="padding:16px;margin-bottom:12px">
