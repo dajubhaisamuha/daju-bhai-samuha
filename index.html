@@ -1492,8 +1492,8 @@ async function renderMemberHome(){
   const btn=(icon,label,page)=>`<button onclick="navigate('${page}')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit;backdrop-filter:blur(6px)"><span style="font-size:20px">${icon}</span><span style="font-size:13px;font-weight:800;color:#0F172A">${label}</span></button>`;
   c.innerHTML=`
         ${memberHeroHTML(totalSav,loanRem,interestPaid,finesDue,pending)}
-    <div style="display:flex;gap:8px;margin-bottom:8px">${btn('🐷','बचत','mysavings')}${btn('🏦','ऋण','myloans')}${btn('📝','ऋण माग','loanrequest')}</div>
-    <div style="display:flex;gap:8px;margin-bottom:14px">${btn('💸','भुक्तानी','payrequest')}${btn('📅','बैठक','meetings')}${btn('👤','प्रोफाइल','profile')}</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">${btn('🐷','बचत','mysavings')}${btn('📝','ऋण माग','loanrequest')}</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">${btn('💸','भुक्तानी','payrequest')}${btn('📅','बैठक','meetings')}</div>
     <div style="display:flex;gap:8px;margin-bottom:14px"><button onclick="renderMyInterest('interest')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">📈</span><span style="font-size:13px;font-weight:800;color:#0F172A">ब्याज तिरेको</span></button><button onclick="renderMyInterest('fines')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">⚠️</span><span style="font-size:13px;font-weight:800;color:#0F172A">जरिवाना तिरेको</span></button></div>
     <div style="display:flex;gap:8px;margin-bottom:14px"><button onclick="renderStatement()" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">📄</span><span style="font-size:13px;font-weight:800;color:#0F172A">मेरो स्टेटमेन्ट</span></button></div>
     ${activeL.length?`<div style="font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 8px">मेरो ऋण र किस्ता</div>
@@ -1797,6 +1797,107 @@ window.editPayment=async function(loanId,payId,name){
 
 window.openMemberStmt=function(id){window._viewUid=id;renderStatement();};
 window.openMemberInt=function(id,kind){window._viewUid=id;renderMyInterest(kind);};
+window.memDateStr=function(x){try{return NepaliDate.convert(new Date(String(x.date||'').slice(0,10)+'T00:00:00')).str;}catch(e){return x.dateBS||x.date||'—';}};
+window.addMemberRecords=async function(){
+  const mId=window._sM;const c=document.getElementById('mainContent');
+  if(!mId||!c||!isAdm())return;
+  document.getElementById('memRec')&&document.getElementById('memRec').remove();
+  const q=col=>db.collection(col).where('memberId','==',mId).get().catch(()=>({docs:[]}));
+  const [sv,tx,fn,ln,ud]=await Promise.all([q('savings'),q('transactions'),q('fines'),q('loans'),db.collection('users').doc(mId).get().catch(()=>null)]);
+  const mName=(ud&&ud.exists&&ud.data().name)||'';
+  const rowsOf=(docs,col)=>docs.map(d=>({id:d.id,col,...d.data()})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  const S=rowsOf(sv.docs,'savings');
+  const T=rowsOf(tx.docs,'transactions');
+  const F=rowsOf(fn.docs,'fines');
+  const L=rowsOf(ln.docs,'loans');
+  const btn=(t,f,col)=>'<button onclick="'+f+'" style="border:0;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:800;cursor:pointer;background:'+col+'">'+t+'</button>';
+  const line=(lbl,meta,amt,actions,col)=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #EEF2F7"><div style="min-width:0"><div style="font-size:12px;color:#64748B;font-weight:700">'+meta+'</div><div style="font-size:14px;font-weight:800;color:#0F172A">'+lbl+'</div></div><div style="text-align:right;white-space:nowrap"><div style="font-size:15px;font-weight:900;color:'+col+'">'+amt+'</div><div style="margin-top:4px;display:flex;gap:4px;justify-content:flex-end">'+actions+'</div></div></div>';
+  const sec=(title,add,body)=>'<div style="background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:12px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="font-size:15px;font-weight:900;color:#0F172A">'+title+'</div>'+add+'</div>'+body+'</div>';
+  const del=(col,id)=>btn('🗑','adminDelRec(\''+col+'\',\''+id+'\')','#FEF2F2;color:#B91C1C');
+  const savHtml=S.length?S.map(x=>line(fmt(x.amount)+' · '+(x.method||'Cash'),memDateStr(x)+(x.note?' · '+x.note:''),'', btn('✏️','editSaving(\''+x.id+'\')','#EFF6FF;color:#1D4ED8')+' '+del('savings',x.id),'#15803D')).join(''):'<div style="font-size:13px;color:#94A3B8;padding:8px 0">कुनै बचत छैन</div>';
+  const isInt=t=>/ब्याज|interest/i.test((t.category||'')+' '+(t.kind||'')+' '+(t.type||''));
+  const TI=T.filter(isInt);
+  const intHtml=TI.length?TI.map(x=>line((x.category||'ब्याज')+(x.note?' · '+x.note:''),memDateStr(x),fmt(x.amount),btn('✏️','editTxAdmin(\''+x.id+'\')','#EFF6FF;color:#1D4ED8')+' '+del('transactions',x.id),'#1D4ED8')).join(''):'<div style="font-size:13px;color:#94A3B8;padding:8px 0">कुनै ब्याज छैन</div>';
+  const finHtml=F.length?F.map(x=>line((x.reason||'जरिवाना')+' · '+((x.status&&x.status!=='pending')?'तिरेको':'बाँकी'),memDateStr(x),fmt(x.amount),(x.status==='pending'||!x.status?btn('✅ तिरेको','adminFinePaid(\''+x.id+'\')','#ECFDF5;color:#15803D')+' ':'')+btn('✏️','editFineAdmin(\''+x.id+'\')','#EFF6FF;color:#1D4ED8')+' '+del('fines',x.id),'#EA580C')).join(''):'<div style="font-size:13px;color:#94A3B8;padding:8px 0">कुनै जरिवाना छैन</div>';
+  const loanHtml=L.length?L.map(x=>line((x.loanType||'ऋण')+' · ब्याज '+(x.rate||0)+'%',memDateStr(x),'बाँकी '+fmt(x.remaining??x.amount),btn('✏️ दर','editLoanRate(\''+x.id+'\','+(x.rate||0)+')','#EFF6FF;color:#1D4ED8')+' '+del('loans',x.id),'#B91C1C')).join(''):'<div style="font-size:13px;color:#94A3B8;padding:8px 0">कुनै ऋण छैन</div>';
+  const addBtn=(t,f)=>'<button onclick="'+f+'" style="border:0;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;cursor:pointer;background:#2563EB;color:#fff">＋ '+t+'</button>';
+  const html='<div id="memRec" style="margin-top:6px"><div style="font-size:16px;font-weight:900;color:#0F172A;margin:6px 0 10px">📋 सबै रेकर्ड (Admin)</div>'
+    +sec('🐷 बचत',addBtn('बचत','addSavingAdmin()'),savHtml)
+    +sec('📈 ब्याज',addBtn('ब्याज','addInterestAdmin()'),intHtml)
+    +sec('⚠️ जरिवाना',addBtn('जरिवाना','addFineAdmin()'),finHtml)
+    +sec('🏦 ऋण',addBtn('ऋण दर','loanRateHint()'),loanHtml)
+    +'</div>';
+  const noteVal=(ud&&ud.exists&&ud.data().adminNote)||'';
+  const noteHtml='<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:16px;padding:12px;margin-bottom:12px"><div style="font-size:15px;font-weight:900;color:#92400E;margin-bottom:6px">📝 Admin नोट (सदस्यले देख्दैनन्)</div><textarea id="admNote" rows="3" style="width:100%;border:1px solid #FDE68A;border-radius:10px;padding:8px;font-size:14px;font-family:inherit;background:#fff">'+noteVal.replace(/</g,'&lt;')+'</textarea><button onclick="saveAdminNote(\''+mId+'\')" style="margin-top:8px;border:0;border-radius:10px;padding:8px 14px;font-weight:800;background:#D97706;color:#fff;cursor:pointer">💾 नोट सेभ</button></div>';
+  c.insertAdjacentHTML('beforeend',noteHtml+html);
+  window._memName=mName;
+};
+window.saveAdminNote=async function(mId){
+  if(!isAdm())return;
+  const v=(document.getElementById('admNote')||{}).value||'';
+  await db.collection('users').doc(mId).set({adminNote:v},{merge:true});
+  toast('नोट सेभ भयो ✓');
+};
+window.loanRateHint=function(){toast('ऋण दर ✏️ दरले सच्याउँछ। नयाँ ऋण Loans पेजबाट','error');};
+window.refreshMemRec=function(){setTimeout(()=>window.addMemberRecords&&window.addMemberRecords(),250);};
+window.adminDelRec=async function(col,id){
+  if(!isAdm())return;
+  if(!confirm('यो रेकर्ड मेटाउने?'))return;
+  await db.collection(col).doc(id).delete();
+  toast('मेटियो ✓');refreshMemRec();
+};
+window.adminFinePaid=async function(id){
+  await db.collection('fines').doc(id).update({status:'paid',paidAt:todayStr()});
+  toast('तिरेको चिन्ह लाग्यो ✓');refreshMemRec();
+};
+window.editTxAdmin=async function(id){
+  const snap=await db.collection('transactions').doc(id).get();if(!snap.exists)return;
+  const d=snap.data();
+  const amt=Number(prompt('रकम (Rs.)',d.amount||0));if(!(amt>=0))return;
+  const date=(prompt('मिति (YYYY-MM-DD)',d.date||todayStr())||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return toast('मिति YYYY-MM-DD मा लेख्नुस्','error');
+  const note=prompt('विवरण',d.note||'');if(note===null)return;
+  let dateBS=d.dateBS||'';try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
+  await db.collection('transactions').doc(id).update({amount:amt,date:date,dateBS:dateBS,note:note});
+  toast('सच्याइयो ✓');refreshMemRec();
+};
+window.editFineAdmin=async function(id){
+  const snap=await db.collection('fines').doc(id).get();if(!snap.exists)return;
+  const d=snap.data();
+  const amt=Number(prompt('रकम (Rs.)',d.amount||0));if(!(amt>=0))return;
+  const reason=prompt('कारण',d.reason||'जरिवाना');if(reason===null)return;
+  const date=(prompt('मिति (YYYY-MM-DD)',d.date||todayStr())||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return toast('मिति YYYY-MM-DD मा लेख्नुस्','error');
+  let dateBS=d.dateBS||'';try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
+  await db.collection('fines').doc(id).update({amount:amt,reason:reason,date:date,dateBS:dateBS});
+  toast('सच्याइयो ✓');refreshMemRec();
+};
+window.addSavingAdmin=async function(){
+  const mId=window._sM;if(!mId)return;
+  const amt=Number(prompt('बचत रकम (Rs.)',''));if(!(amt>0))return;
+  const date=(prompt('मिति (YYYY-MM-DD)',todayStr())||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return toast('मिति YYYY-MM-DD मा लेख्नुस्','error');
+  const method=prompt('माध्यम (Cash / eSewa / Khalti / Bank Transfer)','Cash')||'Cash';
+  let dateBS='';try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
+  await db.collection('savings').add({memberId:mId,memberName:window._memName||'',amount:amt,method:method,date:date,dateBS:dateBS,note:'',by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  toast('बचत थपियो ✓');refreshMemRec();
+};
+window.addInterestAdmin=async function(){
+  const mId=window._sM;if(!mId)return;
+  const amt=Number(prompt('ब्याज रकम (Rs.)',''));if(!(amt>0))return;
+  const date=(prompt('मिति (YYYY-MM-DD)',todayStr())||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return toast('मिति YYYY-MM-DD मा लेख्नुस्','error');
+  const note=prompt('विवरण (जस्तै: असोज महिनाको ब्याज)','')||'';
+  let dateBS='';try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
+  await db.collection('transactions').add({type:'income',category:'Loan Interest',amount:amt,date:date,dateBS:dateBS,memberId:mId,memberName:window._memName||'',note:note,method:'Cash',by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  toast('ब्याज थपियो ✓');refreshMemRec();
+};
+window.addFineAdmin=async function(){
+  const mId=window._sM;if(!mId)return;
+  const amt=Number(prompt('जरिवाना रकम (Rs.)',''));if(!(amt>0))return;
+  const reason=prompt('कारण','जरिवाना')||'जरिवाना';
+  const date=(prompt('मिति (YYYY-MM-DD)',todayStr())||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return toast('मिति YYYY-MM-DD मा लेख्नुस्','error');
+  let dateBS='';try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
+  await db.collection('fines').add({memberId:mId,memberName:window._memName||'',amount:amt,reason:reason,date:date,dateBS:dateBS,status:'pending',by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  toast('जरिवाना थपियो ✓');refreshMemRec();
+};
+
 async function renderDashboard(){
   const c=document.getElementById('mainContent');
   const isAdmin=currentUserData?.role==='admin';
@@ -2628,13 +2729,13 @@ async function renderMembers(){
           <div class="field"><label>Full Name</label><input type="text" id="mName" placeholder="Sita Gurung"/></div>
           <div class="field"><label>Email</label><input type="email" id="mEmail" placeholder="sita@email.com"/></div>
           <div class="field"><label>Password</label><input type="password" id="mPass" placeholder="Min 6 chars"/></div>
-          <div class="field"><label>Phone</label><input type="text" id="mPhone" placeholder="9800000000"/></div>
+          <div class="field"><label>फोन</label><input type="text" id="mPhone" placeholder="9800000000"/></div>
           <div class="field"><label>Member ID</label><input type="text" id="mId" placeholder="CLB-001"/></div>
           <div class="field"><label>Join मिति (BS) जस्तै: 2081-05-15</label><input type="text" id="mJoinBS" placeholder="2081-05-15"/></div>
           <div class="field"><label>Join Date (AD)</label><input type="date" id="mJoin" value="${todayStr()}"/></div>
           <div class="field"><label>Profile Photo</label><input type="file" id="mPhoto" accept="image/*" style="padding:8px"/></div>
           <div class="field"><label>Verified</label><select id="mVerified"><option value="true">✅ Verified</option><option value="false">⏳ Pending</option></select></div>
-          <div class="field"><label>Birthday</label><input type="date" id="mBirthday"/></div>
+          <div class="field"><label>जन्मदिन</label><input type="date" id="mBirthday"/></div>
         </div>
         <div class="formActions"><button class="btnSm" onclick="addMember()">Add Member</button></div>
       </div>
@@ -3155,7 +3256,7 @@ async function renderProfile(){
     db.collection('fines').where('memberId','==',uid).get().catch(()=>({docs:[]})),
     db.collection('loans').where('memberId','==',uid).get().catch(()=>({docs:[]})),
   ]);
-  const onTime=txSnap.docs.filter(d=>d.data().type==='income').length;
+  const onTime=txSnap.docs.filter(d=>/savings|बचत/i.test(d.data().category||'')).length;
   const lateLoanFines=fineSnap.docs.filter(d=>(d.data().reason||'').toLowerCase().includes('late')||d.data().category==='loan').length;
   const pendingFines=fineSnap.docs.filter(d=>d.data().status==='pending').length;
   const overdueLoans=loanSnap.docs.filter(d=>d.data().status!=='paid'&&d.data().dueDate&&new Date(d.data().dueDate)<new Date()).length;
@@ -3221,22 +3322,22 @@ async function renderProfile(){
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;border-top:1px solid var(--border);padding-top:16px">
-        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Phone</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:4px">${d.phone||'—'}</div></div>
-        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Joined (BS)</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:4px">${d.joinDateNP||d.joinDate||'—'}</div></div>
+        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">फोन</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:4px">${d.phone||'—'}</div></div>
+        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">भर्ना (BS)</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:4px">${d.joinDateNP||d.joinDate||'—'}</div></div>
         <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Status</div><div style="font-size:14px;font-weight:700;color:#4ade80;margin-top:4px">${d.status||'Active'}</div></div>
-        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Birthday</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:4px">${d.birthday||'—'}</div></div>
-        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Payments Made</div><div style="font-size:14px;font-weight:700;color:#4ade80;margin-top:4px">${onTime}</div></div>
-        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Active Loans</div><div style="font-size:14px;font-weight:700;color:#f87171;margin-top:4px">${loanSnap.docs.filter(d=>d.data().status!=='paid').length}</div></div>
+        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">जन्मदिन</div><div style="font-size:14px;font-weight:700;color:var(--text);margin-top:4px">${d.birthday||'—'}</div></div>
+        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">बचत पटक</div><div style="font-size:14px;font-weight:700;color:#4ade80;margin-top:4px">${onTime}</div></div>
+        <div><div style="font-size:10px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.5px">सक्रिय ऋण</div><div style="font-size:14px;font-weight:700;color:#f87171;margin-top:4px">${loanSnap.docs.filter(d=>d.data().status!=='paid').length}</div></div>
       </div>
     </div>
     <div class="card">
-      <div class="cardHead">🔑 Change Password</div>
+      <div class="cardHead">🔑 पासवर्ड बदल्नुहोस्</div>
       <div style="padding:18px">
         <div class="formGrid" style="padding:0">
-          <div class="field"><label>New Password</label><input type="password" id="newPass" placeholder="New password (min 6)"/></div>
+          <div class="field"><label>New Password</label><input type="password" id="newPass" placeholder="नयाँ पासवर्ड (कम्तीमा ६)"/></div>
           <div class="field"><label>Confirm Password</label><input type="password" id="confPass" placeholder="Confirm"/></div>
         </div>
-        <button class="btnSm" style="margin-top:14px" onclick="changePass()">Update Password</button>
+        <button class="btnSm" style="margin-top:14px" onclick="changePass()">पासवर्ड अपडेट गर्नुस्</button>
       </div>
     </div>`;
   window.changePass=async()=>{
@@ -3393,7 +3494,7 @@ async function renderMemberProfile(){
     const lDue=loans.filter(l=>l.status!=='paid').reduce((a,l)=>a+(l.remaining||0),0);
     const tSav=savs.reduce((a,s)=>a+(s.amount||0),0);
     const pF=fines.filter(f=>f.status==='pending').reduce((a,f)=>a+(f.amount||0),0);
-    const onTime=txs.filter(t=>t.type==='income').length;
+    const onTime=txs.filter(t=>/savings|बचत/i.test(t.category||'')).length;
     const lateLoanFines=fines.filter(f=>(f.reason||'').toLowerCase().includes('late')||f.category==='loan').length;
     const pendingFines=fines.filter(f=>f.status==='pending').length;
     const overdueLoans=loans.filter(l=>l.status!=='paid'&&l.dueDate&&new Date(l.dueDate)<new Date()).length;
@@ -3703,7 +3804,7 @@ function renderSettings(){
       <div style="font-weight:800;color:var(--gold);margin-bottom:10px">🔑 Password बदल्नुहोस्</div>
       <div class="formGrid" style="padding:0">
         <div class="field"><label>नयाँ</label><input type="password" id="npSet" placeholder="Min 6"/></div>
-        <div class="field"><label>Confirm</label><input type="password" id="cpSet" placeholder="Confirm"/></div>
+        <div class="field"><label>पुष्टि गर्नुस्</label><input type="password" id="cpSet" placeholder="Confirm"/></div>
       </div>
       <button class="btnSm" style="margin-top:10px" onclick="const n=document.getElementById('npSet').value,cc=document.getElementById('cpSet').value;if(!n||n.length<6){toast('6+ chars!','error');return;}if(n!==cc){toast('Match bhayena!','error');return;}currentUser.updatePassword(n).then(()=>toast('Password bhadiyo!')).catch(e=>toast(e.message,'error'))">Update</button>
     </div>
@@ -3960,6 +4061,17 @@ window.deletePayRequest=async function(id){if(!confirm('यो भुक्त�
       }
     }
     return orig(input);
+  };
+})();
+</script>
+<script>
+(function(){
+  const o=window.renderMemberProfile;
+  if(typeof o!=='function')return;
+  window.renderMemberProfile=function(){
+    const r=o.apply(this,arguments);
+    setTimeout(()=>{window.addMemberRecords&&window.addMemberRecords();},600);
+    return r;
   };
 })();
 </script>
