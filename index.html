@@ -1495,6 +1495,7 @@ async function renderMemberHome(){
     <div style="display:flex;gap:8px;margin-bottom:8px">${btn('🐷','बचत','mysavings')}${btn('🏦','ऋण','myloans')}${btn('📝','ऋण माग','loanrequest')}</div>
     <div style="display:flex;gap:8px;margin-bottom:14px">${btn('💸','भुक्तानी','payrequest')}${btn('📅','बैठक','meetings')}${btn('👤','प्रोफाइल','profile')}</div>
     <div style="display:flex;gap:8px;margin-bottom:14px"><button onclick="renderMyInterest('interest')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">📈</span><span style="font-size:13px;font-weight:800;color:#0F172A">ब्याज तिरेको</span></button><button onclick="renderMyInterest('fines')" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">⚠️</span><span style="font-size:13px;font-weight:800;color:#0F172A">जरिवाना तिरेको</span></button></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px"><button onclick="renderStatement()" style="flex:1;border:1px solid rgba(15,23,42,.08);border-radius:16px;padding:12px 6px;background:rgba(255,255,255,.7);display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-family:inherit"><span style="font-size:20px">📄</span><span style="font-size:13px;font-weight:800;color:#0F172A">मेरो स्टेटमेन्ट</span></button></div>
     ${activeL.length?`<div style="font-size:15px;font-weight:900;color:#0F172A;margin:4px 0 8px">मेरो ऋण र किस्ता</div>
       ${activeL.map(l=>{const rem=Number(l.remaining??l.amount??0),amt=Number(l.amount||0),rate=Number(l.rate||0),mInt=Math.round(rem*rate/100),emi=Number(l.emi||0),pct=amt?Math.min(100,Math.round((amt-rem)/amt*100)):0;return `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:12px;margin-bottom:10px">
         <div style="display:flex;justify-content:space-between"><div style="font-size:14px;font-weight:800;color:#0F172A">${l.loanType||l.type||'ऋण'}</div><div style="font-size:12px;color:#64748B">ब्याज ${rate}%</div></div>
@@ -1552,7 +1553,7 @@ async function renderMyInterest(kind){
   c.innerHTML='<div class="empty" style="padding:24px">लोड हुँदैछ...</div>';
   const MONTHS=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुष','माघ','फागुन','चैत'];
   const dev=t=>String(t||'').replace(/[०-९]/g,ch=>'०१२३४५६७८९'.indexOf(ch));
-  const bsOf=x=>{const raw=x.dateBS||'';const m=dev(raw).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(m)return{y:+m[1],m:+m[2],d:+m[3],str:raw};try{const bb=NepaliDate.convert(new Date(String(x.date||'').slice(0,10)+'T00:00:00'));return{y:bb.y??bb.year,m:bb.m??bb.month,d:bb.d??bb.day,str:bb.str||raw};}catch(e){return{y:0,m:0,d:0,str:raw};}};
+  const bsOf=x=>{const raw='';const m=dev(raw).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);if(m)return{y:+m[1],m:+m[2],d:+m[3],str:raw};try{const bb=NepaliDate.convert(new Date(String(x.date||'').slice(0,10)+'T00:00:00'));return{y:bb.y??bb.year,m:bb.m??bb.month,d:bb.d??bb.day,str:bb.str||raw};}catch(e){return{y:0,m:0,d:0,str:raw};}};
   let items=[];
   if(kind==='interest'){
     const tx=await db.collection('transactions').where('memberId','==',uid).get().catch(()=>({docs:[]}));
@@ -1697,6 +1698,101 @@ window.memberHeroHTML=function(totalSav,loanRem,interestPaid,finesDue,pending){
     +it('ऋण बाँकी',loanRem,'#B91C1C')+it('ब्याज तिरेको',interestPaid,'#1D4ED8')+it('जरिवाना बाँकी',finesDue,'#EA580C')
     +'<div style="min-width:0"><div style="font-size:11px;color:#64748B;font-weight:700">Pay Request</div><div style="font-size:14px;font-weight:800;color:#0F172A">'+pending+' बाँकी</div></div>'
     +'</div></div>';
+};
+
+window.renderStatement=async function(){
+  const c=document.getElementById('mainContent');if(!c||!currentUser)return;
+  c.innerHTML='<div class="empty" style="padding:24px">लोड हुँदैछ...</div>';
+  const uid=currentUser.uid;
+  const q=col=>db.collection(col).where('memberId','==',uid).get().catch(()=>({docs:[]}));
+  const [sv,tx,fn]=await Promise.all([q('savings'),q('transactions'),q('fines')]);
+  const dev=t=>String(t||'').replace(/[०-९]/g,ch=>'०१२३४५६७८९'.indexOf(ch));
+  const bsStr=x=>{
+    const raw='';
+    const m=raw.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if(m)return m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0');
+    try{return NepaliDate.convert(new Date(String(x.date||'').slice(0,10)+'T00:00:00')).str;}catch(e){return '—';}
+  };
+  const isInt=t=>/ब्याज|interest/i.test((t.category||'')+' '+(t.kind||'')+' '+(t.type||''));
+  const rows=[];
+  sv.docs.map(d=>d.data()).forEach(x=>rows.push({d:x.date||'',bs:bsStr(x),desc:'बचत जम्मा',cr:Number(x.amount||0),db:0,kind:'s'}));
+  tx.docs.map(d=>d.data()).filter(t=>isInt(t)||Number(t.interest||0)>0).forEach(t=>rows.push({d:t.date||'',bs:bsStr(t),desc:'ब्याज'+(t.category&&!/ब्याज/.test(t.category)?' · '+t.category:''),cr:0,db:Number(t.interest||t.amount||0),kind:'i'}));
+  fn.docs.map(d=>d.data()).filter(f=>f.status&&f.status!=='pending').forEach(f=>rows.push({d:f.paidAt||f.date||'',bs:bsStr({date:f.paidAt||f.date,dateBS:f.dateBS}),desc:'जरिवाना तिरेको',cr:0,db:Number(f.amount||0),kind:'f'}));
+  rows.sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+  let bal=0;rows.forEach(r=>{bal+=r.cr-(r.kind==='s'?0:r.db);r.bal=bal;});
+  const totalSav=rows.filter(r=>r.kind==='s').reduce((a,r)=>a+r.cr,0);
+  const totalInt=rows.filter(r=>r.kind==='i').reduce((a,r)=>a+r.db,0);
+  const totalFine=rows.filter(r=>r.kind==='f').reduce((a,r)=>a+r.db,0);
+  const shown=rows.slice().reverse();
+  c.innerHTML='<div class="pageTitle"><span>📄</span>मेरो स्टेटमेन्ट</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">'
+    +'<div style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:10px"><div style="font-size:11px;color:#64748B;font-weight:700">जम्मा बचत</div><div style="font-size:15px;font-weight:900;color:#15803D">'+fmt(totalSav)+'</div></div>'
+    +'<div style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:10px"><div style="font-size:11px;color:#64748B;font-weight:700">ब्याज</div><div style="font-size:15px;font-weight:900;color:#1D4ED8">'+fmt(totalInt)+'</div></div>'
+    +'<div style="background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:10px"><div style="font-size:11px;color:#64748B;font-weight:700">जरिवाना</div><div style="font-size:15px;font-weight:900;color:#EA580C">'+fmt(totalFine)+'</div></div></div>'
+    +'<div style="background:#fff;border:1px solid #E2E8F0;border-radius:18px;padding:6px 12px 12px">'
+    +(shown.length?shown.map(r=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #EEF2F7"><div style="min-width:0"><div style="font-size:12px;color:#64748B;font-weight:700">'+r.bs+'</div><div style="font-size:14px;font-weight:800;color:#0F172A">'+r.desc+'</div></div><div style="text-align:right;white-space:nowrap"><div style="font-size:15px;font-weight:900;color:'+(r.kind==='s'?'#15803D':r.kind==='i'?'#1D4ED8':'#EA580C')+'">'+(r.kind==='s'?'+':'−')+fmt(r.kind==='s'?r.cr:r.db)+'</div><div style="font-size:11px;color:#64748B">बचत ब्यालेन्स: '+fmt(rows.slice(0,rows.indexOf(r)+1).filter(x=>x.kind==='s').reduce((a,x)=>a+x.cr,0))+'</div></div></div>').join(''):'<div style="padding:24px;text-align:center;color:#94A3B8">कुनै रेकर्ड छैन</div>')
+    +'</div>'
+    +'<button onclick="navigate(\'dashboard\')" style="width:100%;margin:14px 0 90px;padding:11px;border:1px solid #E2E8F0;border-radius:14px;background:#fff;font-weight:700;cursor:pointer;font-family:inherit">← होम</button>';
+};
+
+window.editLoanRate=async function(id,cur){
+  const v=prompt('नयाँ ब्याज दर (%)',String(cur));
+  if(v===null)return;
+  const r=Number(v);
+  if(!(r>=0)){toast('गलत दर','error');return;}
+  await db.collection('loans').doc(id).update({rate:r});
+  toast('ब्याज दर सच्याइयो ✓');navigate('loans');
+};
+window.addBalanceEditor=async function(){
+  const c=document.getElementById('mainContent');if(!c||document.getElementById('balEditor'))return;
+  let b={};try{const d=await db.collection('settings').doc('balance').get();b=d.exists?d.data():{};}catch(e){}
+  c.insertAdjacentHTML('beforeend','<div id="balEditor" style="background:#fff;border:1px solid #E2E8F0;border-radius:18px;padding:14px;margin:12px 0">'
+    +'<div style="font-size:15px;font-weight:900;color:#0F172A;margin-bottom:8px">🏦 क्लबको बैंक / Stock ब्यालेन्स</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'
+    +'<div><div style="font-size:12px;color:#64748B;font-weight:700">बैंक</div><div style="font-size:16px;font-weight:900">'+(b.bank!=null?fmt(b.bank):'—')+'</div></div>'
+    +'<div><div style="font-size:12px;color:#64748B;font-weight:700">Stock</div><div style="font-size:16px;font-weight:900">'+(b.stock!=null?fmt(b.stock):'—')+'</div></div></div>'
+    +'<button onclick="editBalance()" style="width:100%;padding:11px;border:0;border-radius:12px;background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit">✏️ ब्यालेन्स सच्याउनुस्</button></div>');
+};
+window.editBalance=async function(){
+  let cur={};try{const d=await db.collection('settings').doc('balance').get();cur=d.exists?d.data():{};}catch(e){}
+  const bank=prompt('बैंक ब्यालेन्स (Rs.)',cur.bank!=null?String(cur.bank):'');if(bank===null)return;
+  const stock=prompt('Stock ब्यालेन्स (Rs.)',cur.stock!=null?String(cur.stock):'');if(stock===null)return;
+  await db.collection('settings').doc('balance').set({bank:Number(bank)||0,stock:Number(stock)||0,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  toast('ब्यालेन्स सेभ भयो ✓');navigate('settings');
+};
+
+window.delPayment=async function(loanId,payId,name){
+  if(!isAdm()){toast('अधिकार छैन','error');return;}
+  if(!confirm('यो किस्ता रेकर्ड मेटाउने? ऋणको बाँकी फिर्ता बढ्छ।'))return;
+  const ps=db.collection('loans').doc(loanId).collection('payments').doc(payId);
+  const p=(await ps.get()).data()||{};
+  const ln=db.collection('loans').doc(loanId);
+  const l=(await ln.get()).data()||{};
+  const rem=Number(l.remaining||0)+Number(p.principal||0);
+  await ln.update({remaining:rem,status:rem>0?'partial':'paid'});
+  await ps.delete();
+  toast('किस्ता मेटियो ✓');
+  document.querySelectorAll('.modalOverlay').forEach(m=>m.remove());
+  viewLoanHistory(loanId,name);
+};
+window.editPayment=async function(loanId,payId,name){
+  if(!isAdm()){toast('अधिकार छैन','error');return;}
+  const ps=db.collection('loans').doc(loanId).collection('payments').doc(payId);
+  const p=(await ps.get()).data()||{};
+  const amt=Number(prompt('कुल रकम (Rs.)',p.amount||0));if(!(amt>=0))return;
+  const intr=Number(prompt('ब्याज रकम (Rs.)',p.interest||0));if(!(intr>=0))return;
+  const date=(prompt('मिति (YYYY-MM-DD)',p.date||todayStr())||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return toast('मिति YYYY-MM-DD मा लेख्नुस्','error');
+  const method=prompt('माध्यम',p.method||'Cash')||'Cash';
+  const princ=Math.max(0,amt-intr);
+  const ln=db.collection('loans').doc(loanId);
+  const l=(await ln.get()).data()||{};
+  const rem=Math.max(0,Number(l.remaining||0)+Number(p.principal||0)-princ);
+  let dateBS=p.dateBS||'';try{dateBS=NepaliDate.convert(new Date(date+'T00:00:00')).str;}catch(e){}
+  await ln.update({remaining:rem,status:rem>0?'partial':'paid'});
+  await ps.update({amount:amt,interest:intr,principal:princ,date:date,dateBS:dateBS,method:method,remaining:rem});
+  toast('किस्ता सच्याइयो ✓');
+  document.querySelectorAll('.modalOverlay').forEach(m=>m.remove());
+  viewLoanHistory(loanId,name);
 };
 
 async function renderDashboard(){
@@ -2067,7 +2163,7 @@ async function renderLoans(){
               <button class="btnSm" style="font-size:11px;padding:6px 12px" onclick="repayLoan('${l.id}','${l.memberName||''}',${l.remaining??l.amount},'${l.memberId||''}',${l.rate||0})">💳 Repayment</button>
               <button class="btnGhost" style="font-size:11px;padding:6px 12px" onclick="viewLoanHistory('${l.id}','${l.memberName||''}')">📋 History</button>
               <button class="btnSm btnGreen" style="font-size:11px;padding:6px 12px" onclick="printLoan(${JSON.stringify(l).replace(/'/g,'')})">🖨️ Print</button>
-              <button class="btnDanger" onclick="delLoan('${l.id}')">🗑</button>
+              <button class="btnGhost" style="font-size:11px;padding:6px 12px" onclick="editLoanRate('${l.id}',${l.rate||0})">✏️ ब्याज दर</button> <button class="btnDanger" onclick="delLoan('${l.id}')">🗑</button>
             </div>
           </div>`;}).join('')}
       </div>`:`
@@ -2116,6 +2212,9 @@ async function renderLoans(){
     const amt=Number(prompt(`${name} le kati tiryo? (Remaining: Rs.${remaining})`));
     if(!amt||amt<=0)return;
     const method=prompt('Payment method? (Cash/eSewa/Bank/Khalti)')||'Cash';
+  const dateIn=(prompt('मिति (YYYY-MM-DD) — खाली छोडे आजको मिति:','')||'').trim();
+  const payDate=/^\d{4}-\d{2}-\d{2}$/.test(dateIn)?dateIn:todayStr();
+  let payBS='';try{payBS=NepaliDate.convert(new Date(payDate+'T00:00:00')).str;}catch(err){payBS=NepaliDate.convert(new Date()).str;}
     // Calculate principal vs interest split
     const interest=Math.min(amt,Math.max(0,Number(prompt('ब्याज रकम (हातैले लेख्नुस्):','0'))||0));
     const monthlyInterest=interest;
@@ -2126,19 +2225,19 @@ async function renderLoans(){
     await db.collection('loans').doc(id).update({
       remaining:newRem,
       status:newRem===0?'paid':'partial',
-      lastPayment:{amount:amt,date:todayStr(),dateBS:NepaliDate.convert(new Date()).str,method}
+      lastPayment:{amount:amt,date:payDate,dateBS:payBS,method}
     });
     // Add payment to history subcollection
     await db.collection('loans').doc(id).collection('payments').add({
       amount:amt,principal,interest,method,remaining:newRem,
-      date:todayStr(),dateBS:NepaliDate.convert(new Date()).str,
+      date:payDate,dateBS:payBS,
       by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()
     });
     // Record transaction
-    await db.collection('transactions').add({type:'income',category:'Loan Repayment',amount:amt,date:todayStr(),dateBS:NepaliDate.convert(new Date()).str,memberName:name,memberId,method,note:`Loan repayment (Principal:${fmt(principal)}, Interest:${fmt(interest)})`,by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection('transactions').add({type:'income',category:'Loan Repayment',amount:amt,date:payDate,dateBS:payBS,memberName:name,memberId,method,note:`Loan repayment (Principal:${fmt(principal)}, Interest:${fmt(interest)})`,by:currentUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     // Overpayment goes to savings
     if(overpayment>0){
-      await db.collection('savings').add({memberId,memberName:name,amount:overpayment,method,date:todayStr(),dateBS:NepaliDate.convert(new Date()).str,note:'Loan overpayment auto-savings',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      await db.collection('savings').add({memberId,memberName:name,amount:overpayment,method,date:payDate,dateBS:payBS,note:'Loan overpayment auto-savings',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
       await addNotif(`${name} le badi tireko ${fmt(overpayment)} savings ma rakiyo!`,'success',memberId);
     }
     await logActivity('loan_repayment',`${name} le ${fmt(amt)} tiryo. Principal:${fmt(principal)}, Interest:${fmt(interest)}, Remaining:${fmt(newRem)}`,{loanId:id,memberId,amount:amt});
@@ -2963,7 +3062,7 @@ async function viewLoanHistory(loanId,name){
           <td>${fmt(p.principal||p.amount)}</td>
           <td style="color:#fbbf24">${fmt(p.interest||0)}</td>
           <td>${p.method||'Cash'}</td>
-          <td style="color:#f87171">${fmt(p.remaining||0)}</td>
+          <td style="color:#f87171">${fmt(p.remaining||0)}</td><td>${isAdm()?`<button onclick="editPayment(\'${loanId}\',\'${p.id}\',\'${name}\')" style="padding:3px 7px;border:0;background:#EFF6FF;color:#1D4ED8;border-radius:7px;cursor:pointer">✏️</button> <button onclick="delPayment(\'${loanId}\',\'${p.id}\',\'${name}\')" style="padding:3px 7px;border:0;background:#FEF2F2;color:#B91C1C;border-radius:7px;cursor:pointer">🗑</button>`:''}</td>
         </tr>`).join('')}
       </tbody>
     </table></div>
@@ -3015,7 +3114,7 @@ async function renderMySavings(){
   const MONTHS=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुष','माघ','फागुन','चैत'];
   const dev=t=>String(t||'').replace(/[०-९]/g,c=>'०१२३४५६७८९'.indexOf(c));
   const bsOf=x=>{
-    const raw=x.dateBS||x.bs_date||x.bsDate||'';
+    const raw='';
     const m1=dev(raw).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
     if(m1)return{y:+m1[1],m:+m1[2],d:+m1[3],str:raw};
     try{const ad=x.date?new Date(String(x.date).slice(0,10)+'T00:00:00'):new Date();const bb=NepaliDate.convert(ad);return{y:bb.y??bb.year,m:bb.m??bb.month,d:bb.d??bb.day,str:bb.str||raw};}
@@ -3805,7 +3904,8 @@ function renderBottomNav(){
     if(loggedIn)ensureTopLogout();
     n.innerHTML=(isAdm()?ADM_TABS:TABS).map(([id,i,l])=>`<button class="${(typeof currentPage!=='undefined'&&currentPage===id)?'on':''}" onclick="navigate('${id}')"><i>${i}</i>${l}</button>`).join('');
   }
-  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())addAdminLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())setTimeout(()=>{window.adminHeroInject&&window.adminHeroInject();},900);},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
+  if(typeof navigate==='function'){const _nav=navigate;window.navigate=function(p,...a){const r=_nav.apply(this,[p,...a]);document.body.classList.toggle('in-chat',p==='chat');hideRoundFabs(p==='chat');setTimeout(renderBottomNav,0);setTimeout(()=>{if(typeof currentPage!=='undefined'&&currentPage==='profile')addProfileLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())addAdminLogout();if(typeof currentPage!=='undefined'&&currentPage==='dashboard'&&isAdm())setTimeout(()=>{window.adminHeroInject&&window.adminHeroInject();},900);
+  if(typeof currentPage!=='undefined'&&currentPage==='settings'&&isAdm())setTimeout(()=>{window.addBalanceEditor&&window.addBalanceEditor();},800);},700);if(p==='myinterest'||p==='myfines'){setTimeout(()=>renderMyInterest(p==='myinterest'?'interest':'fines'),30);}return r;};}
   window.addEventListener('resize',renderBottomNav);
   if(document.readyState==='complete')renderBottomNav();else window.addEventListener('load',renderBottomNav);
   setTimeout(renderBottomNav,800);
@@ -3830,6 +3930,35 @@ window.deletePayRequest=async function(id){if(!confirm('यो भुक्त�
   function hide(){sp.style.opacity='0';setTimeout(()=>sp.remove(),500);}
   setTimeout(hide,3200);
   setTimeout(()=>{if(document.getElementById('dbsSplash'))hide();},6000);
+})();
+</script>
+<script>
+(function(){
+  if(typeof NepaliDate==='undefined'||!NepaliDate.convert)return;
+  const orig=NepaliDate.convert.bind(NepaliDate);
+  // BS 2083 month starts (AD) and lengths, from the verified 2083 calendar
+  const T=[['2026-04-14',31],['2026-05-15',31],['2026-06-15',32],['2026-07-17',31],['2026-08-17',31],['2026-09-17',31],['2026-10-18',30],['2026-11-17',30],['2026-12-16',30],['2027-01-15',29],['2027-02-13',30],['2027-03-15',30]];
+  const NM=['बैशाख','जेठ','असार','साउन','भदौ','असोज','कार्तिक','मंसिर','पुष','माघ','फागुन','चैत'];
+  const ND=n=>String(n).replace(/[0-9]/g,c=>'०१२३४५६७८९'[c]);
+  const utc=(y,m,d)=>Date.UTC(y,m-1,d);
+  NepaliDate.convert=function(input){
+    const d=input instanceof Date?input:new Date(input);
+    if(isNaN(d))return orig(input);
+    const y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate();
+    const t=utc(y,m,dd);
+    for(let i=T.length-1;i>=0;i--){
+      const [s,len]=T[i];const [sy,sm,sd]=s.split('-').map(Number);
+      const off=(t-utc(sy,sm,sd))/86400000;
+      if(off>=0&&off<len){
+        const mi=i+1+ (i>=0?0:0);
+        const bsM=((i+3)%12);
+        const monthNo=(i+3)%12+1;
+        const day=off+1;
+        return {y:2083,year:2083,m:monthNo,month:monthNo,d:day,day:day,str:ND(2083)+' '+NM[monthNo-1]+' '+ND(day)};
+      }
+    }
+    return orig(input);
+  };
 })();
 </script>
 </body>
